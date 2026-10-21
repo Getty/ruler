@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "getty": {
+      "source": {
+        "source": "github",
+        "repo": "Getty/marketplace"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "briefing@getty": true
+  }
+}
