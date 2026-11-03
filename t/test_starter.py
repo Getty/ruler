@@ -153,6 +153,7 @@ class HooksJsonTest(unittest.TestCase):
             manifest = json.load(fh)
         self.assertEqual(manifest["name"], "ruler")
         self.assertEqual(manifest["license"], "Artistic-2.0")
+        self.assertNotIn("version", manifest)
 
 
 if __name__ == "__main__":
