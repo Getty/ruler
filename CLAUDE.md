@@ -36,6 +36,20 @@ forced-gap runs, see design, *Offen*. Update this paragraph when that changes.
   ruler puts in front of the model are English.
 - Commits: summary imperative or `<component>: <what>`, no Conventional Commits type (`feat:`, `fix:` …), no `--signoff`.
 
+## The agent team
+
+Start Claude in this folder. The session you talk to hands the work to the right agent.
+
+- `ruler-worker`: hook code, library, tests, CI, the winlaunch copy, and the design and README in the same change.
+- `ruler-measurer`: measurements in real Claude Code sessions, new fixtures, the next *Messung*.
+- `ruler-reviewer`: checks a finished card and runs the tests itself; changes nothing.
+- `ruler-release-manager`: commits reviewed work, writes `Changes`, checks a release on request.
+
+`OWNERS` is the authoritative write-path map. Work is tracked with karr (`karr board`);
+rules in `.claude/rules/ruler-rules.md`. Nothing is pushed, released or posted without
+your word, unless the project rules allow it: the karr board, which goes to `origin`
+with every change.
+
 ## This file is core
 
 It is loaded into every context and ruler re-attaches it after every

@@ -1,0 +1,24 @@
+# Write ownership for ruler: <path><TAB><owner>.
+# An exact path wins; otherwise the longest directory prefix ending in / wins.
+# Every file needs a row; add one here before assigning work on a new path.
+
+lib/	ruler-worker
+hooks/	ruler-worker
+t/	ruler-worker
+t/fixtures/	ruler-measurer
+winlaunch/	ruler-worker
+.cicd/	ruler-worker
+.github/	ruler-worker
+.claude-plugin/	ruler-worker
+README.md	ruler-worker
+docs/	ruler-worker
+docs/design/measurements.md	ruler-measurer
+.claude/skills/ruler-remeasure/	ruler-measurer
+Changes	ruler-release-manager
+.claude/	main
+CLAUDE.md	main
+OWNERS	main
+LICENSE	main
+.gitignore	main
+.gitattributes	main
+.worktreeinclude	main
