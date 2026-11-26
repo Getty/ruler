@@ -1,0 +1,12 @@
+---
+assignee: ruler-measurer
+class: standard
+created: 2026-11-26T02:21:09Z
+id: 4
+priority: medium
+status: todo
+title: Measure /clear and /resume within an interactive session
+updated: 2026-11-26T02:21:09Z
+---
+
+Open in docs/design.md (Offen, Interaktive Session): not measured. Find what InstructionsLoaded and SessionStart report after /clear and after /resume inside a running session, and whether ruler attaches anything. Record as the next Messung; a gap in ruler is a card for ruler-worker.
