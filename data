@@ -1,0 +1,12 @@
+---
+assignee: ruler-measurer
+class: standard
+created: 2026-11-26T02:21:01Z
+id: 2
+priority: medium
+status: todo
+title: Measure auto-compaction mid-turn in an interactive session
+updated: 2026-11-26T02:21:01Z
+---
+
+Open in docs/design.md (Offen, Interaktive Session) and CLAUDE.md Status. Variant 'Auto-compaction mid-turn' of ruler-remeasure. Expected: the check runs at the second PostToolBatch, nothing attached when all files came back. Record as the next Messung; say what it settles in Offen.
