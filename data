@@ -1,0 +1,12 @@
+---
+assignee: ruler-measurer
+class: standard
+created: 2026-11-26T02:20:50Z
+id: 1
+priority: high
+status: todo
+title: Repeat the interactive /compact measurement on Claude Code 2.1.332
+updated: 2026-11-26T02:20:50Z
+---
+
+Messung 7 and the interactive acceptance ran on 2.1.285, the claude -p measurements on 2.1.284. Repeat the /compact run of the skill ruler-remeasure on the current version and record it as the next Messung in docs/design/measurements.md. Healthy: no RULER ATTACH, pending/ empty, data directory empty after /exit. A contradiction with mechanism.md is a step for ruler-worker.
