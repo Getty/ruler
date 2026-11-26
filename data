@@ -1,0 +1,12 @@
+---
+assignee: ruler-measurer
+class: standard
+created: 2026-11-26T02:21:05Z
+id: 3
+priority: medium
+status: todo
+title: Run the forced-gap variant in an interactive session
+updated: 2026-11-26T02:21:05Z
+---
+
+Open in docs/design.md (Offen) and CLAUDE.md Status; so far only with claude -p (Abnahme 2026-09-29). Variant 'Forced gap' of ruler-remeasure, on a copy of the checkout in the scratchpad. Expected: the affected files attached once, at the second event, the include import not. Record as the next Messung.
