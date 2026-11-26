@@ -34,7 +34,7 @@ forced-gap runs, see design, *Offen*. Update this paragraph when that changes.
 - Python 3, stdlib only. Tests: `python3 -m unittest discover -s t -v`.
 - The design is German; code, comments, README, commit messages and every text
   ruler puts in front of the model are English.
-- Conventional commits, `--signoff`.
+- Commits: summary imperative or `<component>: <what>`, no Conventional Commits type (`feat:`, `fix:` …), no `--signoff`.
 
 ## This file is core
 
