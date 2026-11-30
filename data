@@ -1,0 +1,25 @@
+---
+claimed_at: 2026-11-30T04:59:42Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-11-30T04:59:42Z
+created: 2026-11-30T04:54:42Z
+id: 6
+priority: high
+started: 2026-11-30T04:59:42Z
+status: done
+tags:
+- getty-bun
+title: B1 TypeScript build scaffold
+updated: 2026-11-30T04:59:42Z
+---
+
+package.json with gettyBun {contractVersion 1, bunVersion 1.4.5}, devDependency @getty/agent-bun-runtime exact (0.2.0, else 0.1.1 and switch on release; no git pin, no tarball), bun.lock, tsconfig; bun build --target=bun into dist/; check-dist = rebuild plus cmp. Owner: ruler-worker. Depends on B0 (k5).
+
+B1 done on Linux x86_64 (harness Bun 1.4.5): package.json (gettyBun 1/1.4.5, SDK 0.1.1 exact since 0.2.0 is not on npm; typescript 7.0.2, @types/bun 1.4.5 as in loadguard), bun.lock, tsconfig.json, src/hook.ts placeholder (no-decision via SDK main), src/scaffold.test.ts, src/check-dist.sh, dist/hook.js, layout rows in docs/design.md. typecheck 0, bun test 2 pass 0 fail, check-dist equal, Python 99 OK.
+
+Ready for review: typecheck exit 0, bun test 2/0, check-dist matches, unittest 99 OK (Linux). SDK pinned 0.1.1, bump to 0.2.0 on release.
+
+Review: pass (ruler-reviewer; frozen install, typecheck 0, bun test 2/0, check-dist cmp equal, 99 Python OK; Linux). Note: scaffold test uses --config=/dev/null (POSIX only).
+
+Committed as 0511e0d on getty-bun (ruler-release-manager)
