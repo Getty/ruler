@@ -62,31 +62,32 @@ muss, macht sie zu Kern (Doku-Empfehlung: `paths:` entfernen).
 |---|---|
 | dieses Dokument | Problem, Umfang, Layout, Erfolgskriterium, offene Punkte |
 | [design/mechanism.md](design/mechanism.md) | die vier Bausteine, Fehlerverhalten — was ruler tut und warum |
-| [design/measurements.md](design/measurements.md) | Messungen 1–7, Stufen, Abnahmen — womit wir es wissen |
+| [design/measurements.md](design/measurements.md) | Messungen 1–8, Stufen, Abnahmen — womit wir es wissen |
 
 ## Sprache und Layout
 
-Python 3, nur Standardbibliothek (wie agent-irc). Der heiße Pfad wird von einem
-`sh`-Starter abgefangen.
+TypeScript auf getty-bun: ein gebündelter Entry (`dist/hook.js`) auf dem gemeinsamen Bun
+des Nutzers unter `~/.getty`, den der getty-bun-Starter installiert und startet
+(agent-bun-runtime 0.2.0, Bun 1.4.5). Python braucht ruler nicht mehr. Der heiße Pfad wird
+von einem `sh`-Wrapper abgefangen, unter Windows von winlaunch (mechanism, *Heißer Pfad*).
 
 | Pfad | Inhalt |
 |---|---|
 | `.claude-plugin/plugin.json` | Manifest, Artistic-2.0 |
-| `hooks/hooks.json` | `InstructionsLoaded` (async), `PreCompact`, `SessionStart` (`startup\|compact`), `PostToolBatch`, `UserPromptSubmit`, `SessionEnd` |
-| `hooks/ruler` | `sh`-Starter: schneller Ausstieg ohne `pending/`, sonst `python3 -m ruler.hook` |
-| `lib/ruler/log.py` | Ereignis-Log anhängen/lesen, Markierung, Aufräumen |
-| `lib/ruler/core.py` | Kern aus dem Log ableiten; Ersatz von der Platte (inkl. `@imports`, `paths:`-Erkennung) |
-| `lib/ruler/compact.py` | Block für die `PreCompact`-Anweisungen (Marker, idempotent) |
-| `lib/ruler/restore.py` | Fehlbestand berechnen, Kontext bauen, Größenobergrenze |
-| `lib/ruler/hook.py` | Einstieg: Ereignis auf Funktion abbilden, fail-open |
-| `t/` | `python3 -m unittest discover -s t -v`; Fixtures = echte Hook-Payloads aus Stufe 0 |
+| `hooks/hooks.json` | rulers fünf Hooks in Exec-Form (`hooks/ruler <Event>`, 5 s): `InstructionsLoaded` (async), `PreCompact`, `SessionStart` (`startup\|compact`), `PostToolBatch`, `UserPromptSubmit`; dazu `SessionStart` ohne Matcher mit `hooks/getty-bun ensure` (async, 600 s), der Bun installiert. Kein `SessionEnd` |
+| `hooks/ruler` | `sh`-Wrapper: schneller Ausstieg ohne `CLAUDE_PLUGIN_DATA` und, bei `PostToolBatch`/`UserPromptSubmit`, ohne `pending/*`; sonst `sh bootstrap/getty-bun.sh run-ready dist/hook.js claude-code <Event>` ohne `exec`, dann `exit 0`. Seine `# winlaunch:`-Zeilen steuern `hooks/ruler.exe` |
+| `hooks/getty-bun` | `sh`-Launcher für den `ensure`-Hook: `exec sh bootstrap/getty-bun.sh <Argumente>`; seine `# winlaunch:`-Zeile steuert `hooks/getty-bun.exe` |
+| `hooks/ruler.exe`, `hooks/getty-bun.exe` | dieselbe winlaunch-Build, byte-gleich (Kopie aus `winlaunch/`) |
+| `bootstrap/getty-bun.sh`, `bootstrap/getty-bun.ps1` | die getty-bun-Starter, unveränderte Kopien des Renders von `getty-bun-install@agent-bun-runtime` v0.2.0 mit `bun_version` 1.4.5 (`.claude/skills/getty-bun-install/bootstrap/`); kein `getty-bun.cmd`, weil Windows über winlaunch läuft |
+| `winlaunch/` | C-Quelle und reproduzierbare Build des Windows-Launchers, Kopie aus dem windows-developer-Hub |
 | `package.json`, `bun.lock`, `tsconfig.json` | TS-Build auf getty-bun: `gettyBun` (Vertrag 1, Bun 1.4.5), SDK `@getty/agent-bun-runtime` exakt 0.2.0; Skripte `build`, `typecheck`, `test`, `check-dist` |
 | `src/` | TS-Quellen; `check-dist.sh` baut neu und vergleicht mit `cmp` gegen `dist/` |
-| `src/hook.ts`, `src/entry.ts` | Entry für alle Events, noch an keinen Hook gebunden (B5): `main()` des SDK mit Codec `claude-code`, `onFailure: "silent"`, `maxInputBytes` je Event aus argv (`claude-code <Event>`); `PreCompact` und `PostToolBatch` warten auf SDK 0.2.1 (mechanism, *TS-Entry*) |
-| `src/log.ts`, `core.ts`, `compact.ts`, `restore.ts` | Port von `lib/ruler/` mit gleichem Verhalten; Log und Markierung sind unter POSIX byteweise, was Python schreibt (eine Session kann mitten drin per Auto-Update wechseln) |
+| `src/hook.ts`, `src/entry.ts` | Entry für alle Events: `main()` des SDK mit Codec `claude-code`, `onFailure: "silent"`, `maxInputBytes` je Event aus argv (`claude-code <Event>`); `PreCompact` und `PostToolBatch` warten auf SDK 0.2.1 (mechanism, *TS-Entry*) |
+| `src/log.ts`, `core.ts`, `compact.ts`, `restore.ts` | Port der früheren Python-Bibliothek `lib/ruler/` (entfernt mit k10) mit gleichem Verhalten; Log und Markierung sind unter POSIX byteweise, was Python schrieb (eine Session kann mitten drin per Auto-Update wechseln) |
 | `src/compat.ts` | Python-Semantik, an der Dateien und Ausgaben hängen: `posixpath`, `json.dumps` mit `ensure_ascii`, `str.strip`/`\s`, `round(x, 3)`, Sortierung nach Codepoint |
-| `src/handlers.ts` | Verteilung aus `hook.py` als reine Funktion: Payload, Umgebung, Uhr und Schlaf rein, Ausgabe raus (nichts, `PreCompact`-Block, `additionalContext`); Option `held` für Events, deren `additionalContext` der Aufrufer nicht zustellen kann |
-| `src/*.test.ts`, `src/testlib.ts` | `bun test`: Spiegel von `t/test_*.py` und den Replays aus `test_hook.py`; `entry.test.ts` prüft den Entry über `main()` und `dist/hook.js` direkt auf Bun; `parity.test.ts` vergleicht jede Fixture, die erzwungene Lücke (wo nach `SessionStart(compact)` Dateien gemeldet werden) und eine Lücke mit Kern über `LIMIT` mit `lib/ruler` als Orakel und überspringt sich laut ohne `python3` oder `lib/` |
+| `src/handlers.ts` | Verteilung als reine Funktion: Payload, Umgebung, Uhr und Schlaf rein, Ausgabe raus (nichts, `PreCompact`-Block, `additionalContext`); Option `held` für Events, deren `additionalContext` der Aufrufer nicht zustellen kann |
+| `src/*.test.ts`, `src/testlib.ts` | `bun test`: Port der früheren Python-Suite (`t/test_*.py`, entfernt mit k10) und der Replays; `entry.test.ts` prüft den Entry über `main()` und `dist/hook.js` direkt auf Bun; `starter.test.ts` prüft `hooks.json`, Wrapper und Launcher als Prozesse, mit einem Slot von Hand unter einem Scratch-`GETTY_HOME`. Der Paritätslauf gegen `lib/ruler` lief bis k10: 399 von 399 Ausgaben gleich |
+| `t/fixtures/` | aufgezeichnete Hook-Payloads (Stufe 0, Messungen); nur lesen |
 | `dist/hook.js` | committetes Bundle aus `bun build --target=bun`, SDK eingebunden |
 | `docs/design.md`, `docs/design/` | dieses Design: Einstieg, Mechanismus, Messungen |
 | `.claude/rules/` | Wegweiser mit `paths:` auf die Teile des Designs |
@@ -116,13 +117,23 @@ enthält keine Kopie ihres Inhalts.
 - **SDK 0.2.1.** Der TS-Entry kann `PreCompact`-Klartext (N1) und `additionalContext` auf
   `PostToolBatch` (N2) erst mit agent-bun-runtime 0.2.1 schreiben; bis dahin gilt
   mechanism, *TS-Entry*. Die Stellen tragen `WAITS-0.2.1`. ruler wird erst mit 0.2.1
-  veröffentlicht.
-- **TS-Port unter Windows ungeprüft.** `src/log.ts` hängt mit `openSync(path, "a")` an;
-  ob Bun das unter Windows auf `FILE_APPEND_DATA` abbildet (was `log.py` per `CreateFileW`
-  erzwingt, damit parallele `InstructionsLoaded` sich nicht überschreiben), ist nicht
-  gemessen. Ebenso nähern `src/compat.ts` (`node:path.win32` statt `ntpath`) und `key()` in
-  `src/core.ts` (`toLowerCase` statt `LCMapStringEx`) Python nur an. Die Markierung
-  schreibt Python im Textmodus, unter Windows also `0\r\n`, `src/log.ts` immer `0\n`;
-  beide lesen beides. Vor der Umschaltung
-  (B5) ein Lauf unter Windows; reicht `"a"` nicht, `CreateFileW` über `bun:ffi`.
-
+  veröffentlicht. Messung 8 hat den Zwischenstand mit `claude -p` geprüft (kein Block,
+  Nachreichen erst beim nächsten Prompt).
+- **Auf Bun geklärt (Messung 8, `claude -p`, Linux).** Hook-Zeiten über Wrapper und
+  `run-ready` 19–24 ms, der Vorfilter ohne `pending` 0,9 ms; Markierung und zweites
+  Ereignis halten; die stderr-Zeilen von `run-ready` ohne Slot und von `silent` erscheinen
+  nicht in der Ausgabe von `claude -p`; eine Compaction vor dem ersten `ensure` bleibt
+  folgenlos (ruler untätig); ohne `SessionEnd` wächst das Log beim `--resume` nur um die
+  neuen Meldungen, `prune` räumt auf. Offen bleibt der interaktive Lauf auf Bun.
+- **Windows ungeprüft.** Auf Windows startet Claude Code `hooks/ruler.exe` und
+  `hooks/getty-bun.exe` (winlaunch, k11: `powershell -File …\getty-bun.ps1`, für ruler
+  mit `exitcode 0`); nichts davon lief bisher auf Windows, die CI ist nur Ubuntu. Dazu der
+  TS-Port: `src/log.ts` hängt mit `openSync(path, "a")` an; ob Bun das unter Windows auf
+  `FILE_APPEND_DATA` abbildet (was die Python-Version per `CreateFileW` erzwang, damit
+  parallele `InstructionsLoaded` sich nicht überschreiben), ist nicht gemessen. Ebenso
+  nähern `src/compat.ts` (`node:path.win32` statt `ntpath`) und `key()` in `src/core.ts`
+  (`toLowerCase` statt `LCMapStringEx`) Python nur an. Die Markierung schrieb Python im
+  Textmodus, unter Windows also `0\r\n`, `src/log.ts` immer `0\n`; gelesen wird beides.
+  Der Umstieg auf getty-bun (k10) kam ohne Lauf unter Windows; das Release wartet auf
+  einen. Reicht `"a"` nicht, `CreateFileW` über `bun:ffi`. Was ein Hook dort kostet (ein PowerShell-Start je Hook mit `pending`), ist
+  ebenfalls nicht gemessen.

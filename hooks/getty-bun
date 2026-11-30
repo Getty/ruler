@@ -1,0 +1,12 @@
+#!/bin/sh
+# The getty-bun starter with this launcher's arguments, for the SessionStart
+# hook "ensure" that installs the pinned Bun (async, 600 s). Exec: the
+# starter's exit code is the hook's, so a failed install shows up as a hook
+# error (one "getty-bun: " line) while ruler's own hooks stay silent.
+#
+# On Windows, Claude Code starts hooks/getty-bun.exe (winlaunch, the same build
+# as hooks/ruler.exe), which appends the arguments to this line:
+# winlaunch: run powershell -File {root}\bootstrap\getty-bun.ps1
+
+root=${CLAUDE_PLUGIN_ROOT:-${0%/*}/..}
+exec sh "$root/bootstrap/getty-bun.sh" "$@"

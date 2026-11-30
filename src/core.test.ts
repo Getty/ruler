@@ -1,4 +1,4 @@
-// Mirrors t/test_core.py.
+// Ported from t/test_core.py of the Python suite (removed in k10).
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";

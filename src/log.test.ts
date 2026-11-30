@@ -1,4 +1,5 @@
-// Mirrors t/test_log.py, plus the on-disk format Python writes.
+// Ported from t/test_log.py of the Python suite (removed in k10), plus the
+// on-disk format Python wrote.
 import { afterAll, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, utimesSync, writeFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";

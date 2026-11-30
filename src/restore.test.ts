@@ -1,4 +1,4 @@
-// Mirrors t/test_restore.py.
+// Ported from t/test_restore.py of the Python suite (removed in k10).
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import * as core from "./core.js";

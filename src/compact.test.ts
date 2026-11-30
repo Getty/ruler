@@ -1,4 +1,4 @@
-// Mirrors t/test_compact.py.
+// Ported from t/test_compact.py of the Python suite (removed in k10).
 import { expect, test } from "bun:test";
 import * as compact from "./compact.js";
 

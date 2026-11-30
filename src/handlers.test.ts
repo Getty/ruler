@@ -1,5 +1,6 @@
-// Mirrors the replay, single-hook and fail-open parts of t/test_hook.py. The
-// parts about stdin and the exit code belong to the entry (B3), not here.
+// Ported from the replay, single-hook and fail-open parts of t/test_hook.py
+// (Python suite, removed in k10). The parts about stdin and the exit code
+// belong to the entry (B3), not here.
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
