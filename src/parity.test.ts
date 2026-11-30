@@ -23,13 +23,23 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node
 import { join, relative } from "node:path";
 import { handle, type Clock } from "./handlers.js";
 import { REST } from "./restore.js";
-import { FIXTURES, PROBE, ROOT, cleanup, compactionProbe, payloads, stdoutOf, tempDir, tree, type Payload } from "./testlib.js";
+import {
+  FIXTURES,
+  ORACLE,
+  PROBE,
+  PYTHON,
+  cleanup,
+  compactionProbe,
+  payloads,
+  py,
+  stdoutOf,
+  tempDir,
+  tree,
+  type Payload,
+} from "./testlib.js";
 
 afterAll(cleanup);
 
-const PYTHON = Bun.which("python3");
-const LIB = join(ROOT, "lib");
-const ORACLE = PYTHON !== null && existsSync(join(LIB, "ruler", "hook.py"));
 if (!ORACLE) {
   console.error(
     "\n*** parity.test.ts SKIPPED: " +
@@ -44,25 +54,6 @@ interface Step {
   event: string;
   stdout: string;
   files: Record<string, string>;
-}
-
-function py(payload: Payload, data: string, home: string): string {
-  const run = Bun.spawnSync([PYTHON!, "-s", "-m", "ruler.hook", payload["hook_event_name"] as string], {
-    stdin: new TextEncoder().encode(JSON.stringify(payload)),
-    stdout: "pipe",
-    stderr: "pipe",
-    env: {
-      PATH: process.env["PATH"] ?? "/usr/bin:/bin",
-      LANG: "C.UTF-8",
-      HOME: home,
-      CLAUDE_PLUGIN_DATA: data,
-      PYTHONPATH: LIB,
-      PYTHONDONTWRITEBYTECODE: "1",
-    },
-  });
-  expect(run.stderr.toString()).toBe("");
-  expect(run.exitCode).toBe(0);
-  return run.stdout.toString();
 }
 
 // Wall time is real; the wait only moves a monotonic clock, since nothing can

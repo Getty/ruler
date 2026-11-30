@@ -44,6 +44,11 @@ export interface Options {
   event?: string;
   clock?: Clock;
   grace?: number;
+  /**
+   * Events whose additional-context the caller cannot deliver: a check there that
+   * would attach says nothing and keeps the marker for the next check.
+   */
+  held?: ReadonlySet<string>;
 }
 
 const NONE: Output = { kind: "none" };
@@ -58,6 +63,7 @@ interface Context {
   env: Record<string, string | undefined>;
   clock: Clock;
   grace: number;
+  held: ReadonlySet<string>;
 }
 
 export function handle(payload: unknown, options: Options): Output {
@@ -88,6 +94,7 @@ function dispatch(payload: unknown, options: Options): Output {
     env: options.env,
     clock: options.clock ?? systemClock,
     grace: options.grace ?? GRACE,
+    held: options.held ?? new Set(),
   });
 }
 
@@ -140,7 +147,14 @@ function check(c: Context): Output {
     log.setPending(c.data, c.sessionId, 1);
     return NONE;
   }
-  const files = missingFiles(c);
+  if (c.held.has(c.event)) {
+    // Nothing said here: the marker stays unless there is nothing to attach. Only
+    // that is decided, so one read without the grace wait.
+    const files = missingFiles(c, 0);
+    if (!(files.length && restore.build(files))) log.clearPending(c.data, c.sessionId);
+    return NONE;
+  }
+  const files = missingFiles(c, c.grace);
   log.clearPending(c.data, c.sessionId);
   const context = files.length ? restore.build(files) : "";
   return context ? { kind: "additional-context", event: c.event as CheckEvent, context } : NONE;
@@ -170,8 +184,8 @@ function coreOf(c: Context): string[] {
   return core.of(readLog(c) ?? [], c.payload["cwd"], home(c.env));
 }
 
-function missingFiles(c: Context): string[] {
-  const deadline = c.clock.monotonic() + c.grace;
+function missingFiles(c: Context, grace: number): string[] {
+  const deadline = c.clock.monotonic() + grace;
   for (;;) {
     const entries = readLog(c);
     if (entries === null) {

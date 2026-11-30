@@ -17,7 +17,7 @@ test("dist/hook.js answers a recorded SessionStart with exit 0 and no stdout", (
   const payload = JSON.parse(first).payload;
   expect(payload.hook_event_name).toBe("SessionStart");
   const run = Bun.spawnSync(
-    [process.execPath, "--no-install", "--config=/dev/null", "--no-env-file", join(root, "dist/hook.js")],
+    [process.execPath, "--no-install", "--config=/dev/null", "--no-env-file", join(root, "dist/hook.js"), "claude-code", "SessionStart"],
     { stdin: new TextEncoder().encode(JSON.stringify(payload)), stdout: "pipe", stderr: "pipe" },
   );
   expect(run.stderr.toString()).toBe("");

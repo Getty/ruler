@@ -165,3 +165,39 @@ das Log baut sich also von selbst wieder auf.
 - Kein Netzwerk, keine weiteren Prozesse, schreibt nur unter `${CLAUDE_PLUGIN_DATA}` —
   auch keinen Bytecode (`PYTHONDONTWRITEBYTECODE`).
 
+## TS-Entry (`dist/hook.js`, noch an keinen Hook gebunden)
+
+Die Hooks starten bis B5 weiter Python. Der Entry für danach ist `dist/hook.js`, gebaut
+aus `src/hook.ts`, und bekommt `claude-code <Event>` als Argumente. Er ruft `main()` aus
+`@getty/agent-bun-runtime` 0.2.0 mit dem Codec `claude-code` und `onFailure: "silent"`.
+`maxInputBytes` gilt vor dem Parsen und kommt deshalb aus argv: `PostToolBatch` 64 MiB,
+`UserPromptSubmit` 16 MiB, `InstructionsLoaded`, `PreCompact` und `SessionStart` 1 MiB,
+jedes andere Event die Vorgabe des SDK (1 MiB). `CLAUDE_PLUGIN_DATA` und `HOME` liest der
+Handler aus `context.env`.
+
+**Wartet auf agent-bun-runtime 0.2.1** (Marke `WAITS-0.2.1` im Code). Der Codec in 0.2.0
+kodiert auf `PreCompact` und `PostToolBatch` nur `no-decision`:
+
+- `UserPromptSubmit` (`additionalContext`) geht über den Codec, mit derselben JSON-Form
+  wie heute; geprüft gegen `lib/ruler` als Orakel, geparst gleich.
+- `PreCompact` (N1): Der Hook schreibt die `precompact`-Zeile ins Log wie bisher, aber
+  keinen Block. Der Block, den der Handler berechnet, ist der von Python.
+- `PostToolBatch` (N2): Das Setzen der Markierung von `0` auf `1` bleibt. Bei `1`
+  liest der Hook das Log einmal, **ohne die Wartezeit** von 1 s: Er entscheidet nur noch,
+  ob die Markierung bleibt. Fehlt nichts, entfernt er die Markierung. Fehlt etwas,
+  schreibt er nichts und **lässt die Markierung stehen**. Dann reicht der nächste
+  `UserPromptSubmit` den Kern nach, statt dass er ganz verloren geht. Der Preis bis 0.2.1:
+  nach einer Auto-Compaction mitten im Turn mit Fehlbestand fehlt der Kern bis zum nächsten
+  Prompt. Bis dahin liest jeder weitere `PostToolBatch` das Log erneut, ohne zu warten;
+  kommen die neu geladenen Dateien erst nach diesem einen Lesen, bleibt die Markierung bis
+  zum nächsten `PostToolBatch` oder Prompt stehen. Ohne `held` berechnet der Handler weiter
+  genau die Ausgabe von Python, mit Wartezeit.
+
+**Fehler.** Leeres, kaputtes oder zu großes stdin und ein Handler, der wirft, enden mit
+`exit 0` ohne stdout. Das SDK schreibt dann eine Zeile `agent-bun-runtime: <CODE>: …` auf
+stderr. Ein anderer Host als `claude-code` im ersten Argument endet ebenso mit `exit 0` und
+einer `ruler: `-Zeile. `SessionEnd` (der Hook entfällt mit B5) räumt Log und Markierung
+auf und endet mit `exit 0`. Nicht mit 0 enden kann nur, was vor dem Entry scheitert: eine
+fehlende `dist/hook.js` und ein Fehler beim Laden des Bundles. Das fängt der `sh`-Wrapper
+in B5 ab. Geprüft mit `bun test` (`src/entry.test.ts`) auf Linux mit Bun 1.4.5; einen
+werfenden Handler nur im Prozess, weil `handle()` im Bundle jede Ausnahme selbst fängt.

@@ -288,6 +288,35 @@ describe("clock and sleep", () => {
     expect(output).toEqual({ kind: "none" });
     expect(sleeps).toBe(0);
   });
+
+  test("held: an attach the event cannot deliver keeps the marker, nothing to attach clears it", () => {
+    const held = new Set(["PostToolBatch"]);
+    const payload = { session_id: sid, cwd: project, hook_event_name: "PostToolBatch" };
+    log.setPending(data, sid, 1);
+    expect(handle(payload, { env: env(), clock: fakeClock(), held })).toEqual({ kind: "none" });
+    expect(log.getPending(data, sid)).toBe(1);
+    expect(handle({ ...payload, hook_event_name: "UserPromptSubmit" }, { env: env(), clock: fakeClock(), held }).kind).toBe(
+      "additional-context",
+    );
+    expect(log.getPending(data, sid)).toBeNull();
+
+    for (const path of coreFiles()) log.append(data, sid, { event: "loaded", file_path: path, load_reason: "session_start" });
+    log.append(data, sid, { event: "compact" });
+    for (const path of coreFiles()) log.append(data, sid, { event: "loaded", file_path: path, load_reason: "compact" });
+    log.setPending(data, sid, 1);
+    expect(handle(payload, { env: env(), clock: fakeClock(), held })).toEqual({ kind: "none" });
+    expect(log.getPending(data, sid)).toBeNull();
+  });
+
+  test("held: a check with files missing reads once and does not wait", () => {
+    const held = new Set(["PostToolBatch"]);
+    log.setPending(data, sid, 1);
+    let sleeps = 0;
+    const output = handle({ session_id: sid, cwd: project, hook_event_name: "PostToolBatch" }, { env: env(), clock: fakeClock(() => sleeps++), held });
+    expect(output).toEqual({ kind: "none" });
+    expect(sleeps).toBe(0);
+    expect(log.getPending(data, sid)).toBe(1);
+  });
 });
 
 describe("fail open", () => {

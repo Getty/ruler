@@ -80,12 +80,13 @@ Python 3, nur Standardbibliothek (wie agent-irc). Der heiße Pfad wird von einem
 | `lib/ruler/restore.py` | Fehlbestand berechnen, Kontext bauen, Größenobergrenze |
 | `lib/ruler/hook.py` | Einstieg: Ereignis auf Funktion abbilden, fail-open |
 | `t/` | `python3 -m unittest discover -s t -v`; Fixtures = echte Hook-Payloads aus Stufe 0 |
-| `package.json`, `bun.lock`, `tsconfig.json` | TS-Build auf getty-bun: `gettyBun` (Vertrag 1, Bun 1.4.5), SDK `@getty/agent-bun-runtime` exakt; Skripte `build`, `typecheck`, `test`, `check-dist` |
-| `src/` | TS-Quellen; `hook.ts` ist noch ein Platzhalter-Entry (an keinen Hook gebunden), `check-dist.sh` baut neu und vergleicht mit `cmp` gegen `dist/` |
+| `package.json`, `bun.lock`, `tsconfig.json` | TS-Build auf getty-bun: `gettyBun` (Vertrag 1, Bun 1.4.5), SDK `@getty/agent-bun-runtime` exakt 0.2.0; Skripte `build`, `typecheck`, `test`, `check-dist` |
+| `src/` | TS-Quellen; `check-dist.sh` baut neu und vergleicht mit `cmp` gegen `dist/` |
+| `src/hook.ts`, `src/entry.ts` | Entry für alle Events, noch an keinen Hook gebunden (B5): `main()` des SDK mit Codec `claude-code`, `onFailure: "silent"`, `maxInputBytes` je Event aus argv (`claude-code <Event>`); `PreCompact` und `PostToolBatch` warten auf SDK 0.2.1 (mechanism, *TS-Entry*) |
 | `src/log.ts`, `core.ts`, `compact.ts`, `restore.ts` | Port von `lib/ruler/` mit gleichem Verhalten; Log und Markierung sind unter POSIX byteweise, was Python schreibt (eine Session kann mitten drin per Auto-Update wechseln) |
 | `src/compat.ts` | Python-Semantik, an der Dateien und Ausgaben hängen: `posixpath`, `json.dumps` mit `ensure_ascii`, `str.strip`/`\s`, `round(x, 3)`, Sortierung nach Codepoint |
-| `src/handlers.ts` | Verteilung aus `hook.py` als reine Funktion: Payload, Umgebung, Uhr und Schlaf rein, Ausgabe raus (nichts, `PreCompact`-Block, `additionalContext`); noch ohne Entry (B3) |
-| `src/*.test.ts`, `src/testlib.ts` | `bun test`: Spiegel von `t/test_*.py` und den Replays aus `test_hook.py`; `parity.test.ts` vergleicht jede Fixture, die erzwungene Lücke (wo nach `SessionStart(compact)` Dateien gemeldet werden) und eine Lücke mit Kern über `LIMIT` mit `lib/ruler` als Orakel und überspringt sich laut ohne `python3` oder `lib/` |
+| `src/handlers.ts` | Verteilung aus `hook.py` als reine Funktion: Payload, Umgebung, Uhr und Schlaf rein, Ausgabe raus (nichts, `PreCompact`-Block, `additionalContext`); Option `held` für Events, deren `additionalContext` der Aufrufer nicht zustellen kann |
+| `src/*.test.ts`, `src/testlib.ts` | `bun test`: Spiegel von `t/test_*.py` und den Replays aus `test_hook.py`; `entry.test.ts` prüft den Entry über `main()` und `dist/hook.js` direkt auf Bun; `parity.test.ts` vergleicht jede Fixture, die erzwungene Lücke (wo nach `SessionStart(compact)` Dateien gemeldet werden) und eine Lücke mit Kern über `LIMIT` mit `lib/ruler` als Orakel und überspringt sich laut ohne `python3` oder `lib/` |
 | `dist/hook.js` | committetes Bundle aus `bun build --target=bun`, SDK eingebunden |
 | `docs/design.md`, `docs/design/` | dieses Design: Einstieg, Mechanismus, Messungen |
 | `.claude/rules/` | Wegweiser mit `paths:` auf die Teile des Designs |
@@ -112,6 +113,10 @@ enthält keine Kopie ihres Inhalts.
   Compaction, Fehlbestand, `/clear` und `/resume` innerhalb einer Session nicht; der
   Ersatz von der Platte fängt ein leeres Log auf.
 - **`PreCompact`-stdout ist undokumentiert** (Baustein 2).
+- **SDK 0.2.1.** Der TS-Entry kann `PreCompact`-Klartext (N1) und `additionalContext` auf
+  `PostToolBatch` (N2) erst mit agent-bun-runtime 0.2.1 schreiben; bis dahin gilt
+  mechanism, *TS-Entry*. Die Stellen tragen `WAITS-0.2.1`. ruler wird erst mit 0.2.1
+  veröffentlicht.
 - **TS-Port unter Windows ungeprüft.** `src/log.ts` hängt mit `openSync(path, "a")` an;
   ob Bun das unter Windows auf `FILE_APPEND_DATA` abbildet (was `log.py` per `CreateFileW`
   erzwingt, damit parallele `InstructionsLoaded` sich nicht überschreiben), ist nicht

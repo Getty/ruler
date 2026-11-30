@@ -1,7 +1,8 @@
 // Shared by the bun:test suite, the counterpart of t/helper.py: fixtures, the
 // recorded project, scratch directories and a replay of recorded sessions.
 // The fixtures in t/fixtures/ are read only; they belong to ruler-measurer.
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { expect } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { handle, type Clock, type Output } from "./handlers.js";
@@ -15,6 +16,31 @@ export const RECORDED =
 export const PROJECT = RECORDED + "/probe";
 
 export type Payload = Record<string, unknown>;
+
+// The Python hook, the oracle until B5 removes lib/ruler/.
+export const PYTHON = Bun.which("python3");
+const LIB = join(ROOT, "lib");
+export const ORACLE = PYTHON !== null && existsSync(join(LIB, "ruler", "hook.py"));
+
+/** Runs one hook through `python3 -s -m ruler.hook <Event>` and returns its stdout. */
+export function py(payload: Payload, data: string, home: string): string {
+  const run = Bun.spawnSync([PYTHON!, "-s", "-m", "ruler.hook", payload["hook_event_name"] as string], {
+    stdin: new TextEncoder().encode(JSON.stringify(payload)),
+    stdout: "pipe",
+    stderr: "pipe",
+    env: {
+      PATH: process.env["PATH"] ?? "/usr/bin:/bin",
+      LANG: "C.UTF-8",
+      HOME: home,
+      CLAUDE_PLUGIN_DATA: data,
+      PYTHONPATH: LIB,
+      PYTHONDONTWRITEBYTECODE: "1",
+    },
+  });
+  expect(run.stderr.toString()).toBe("");
+  expect(run.exitCode).toBe(0);
+  return run.stdout.toString();
+}
 
 // One module instance serves every test file, so an afterAll() here would bind to
 // the first importer only: every file that makes scratch runs afterAll(cleanup).

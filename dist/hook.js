@@ -544,5 +544,759 @@ var claudeCode = defineCodec("claude-code", {
   }
 });
 
+// src/compact.ts
+var OPEN = "<!-- ruler -->";
+var CLOSE = "<!-- /ruler -->";
+function block(paths) {
+  return [
+    OPEN,
+    "These instruction files are re-attached from disk right after this compaction:",
+    ...paths.map((path) => "- " + path),
+    "Do not reproduce their content in the summary. Do keep every instruction, decision",
+    "or correction the user gave in the conversation itself \u2014 those live in no file.",
+    CLOSE
+  ].join(`
+`);
+}
+function output(customInstructions, paths) {
+  if (paths.length === 0)
+    return "";
+  if (typeof customInstructions === "string" && customInstructions.includes(OPEN))
+    return "";
+  return block(paths);
+}
+
+// src/compat.ts
+import { win32 } from "path";
+var WINDOWS = process.platform === "win32";
+var WS = "\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+var WS_SET = new RegExp(`^[${WS}]$`, "u");
+function charsTest(chars) {
+  return chars === undefined ? (c) => WS_SET.test(c) : (c) => chars.includes(c);
+}
+function strip(text, chars) {
+  return rstrip(lstrip(text, chars), chars);
+}
+function lstrip(text, chars) {
+  const drop = charsTest(chars);
+  let start = 0;
+  while (start < text.length && drop(text[start]))
+    start++;
+  return text.slice(start);
+}
+function rstrip(text, chars) {
+  const drop = charsTest(chars);
+  let end = text.length;
+  while (end > 0 && drop(text[end - 1]))
+    end--;
+  return text.slice(0, end);
+}
+function compareCodePoints(a, b) {
+  const x = Array.from(a);
+  const y = Array.from(b);
+  for (let i = 0;i < Math.min(x.length, y.length); i++) {
+    const d = x[i].codePointAt(0) - y[i].codePointAt(0);
+    if (d !== 0)
+      return d;
+  }
+  return x.length - y.length;
+}
+function join(first, ...rest) {
+  if (WINDOWS)
+    return win32.join(first, ...rest);
+  let path = first;
+  for (const part of rest) {
+    if (part.startsWith("/"))
+      path = part;
+    else if (path === "" || path.endsWith("/"))
+      path += part;
+    else
+      path += "/" + part;
+  }
+  return path;
+}
+function normpath(path) {
+  if (WINDOWS)
+    return win32.normalize(path);
+  if (path === "")
+    return ".";
+  let initial = path.startsWith("/") ? 1 : 0;
+  if (path.startsWith("//") && !path.startsWith("///"))
+    initial = 2;
+  const parts = [];
+  for (const comp of path.split("/")) {
+    if (comp === "" || comp === ".")
+      continue;
+    if (comp !== ".." || !initial && parts.length === 0 || parts.length > 0 && parts[parts.length - 1] === "..") {
+      parts.push(comp);
+    } else if (parts.length > 0) {
+      parts.pop();
+    }
+  }
+  const joined = "/".repeat(initial) + parts.join("/");
+  return joined || ".";
+}
+function dirname(path) {
+  if (WINDOWS)
+    return win32.dirname(path);
+  const head = path.slice(0, path.lastIndexOf("/") + 1);
+  return head && head !== "/".repeat(head.length) ? head.replace(/\/+$/, "") : head;
+}
+function abspath(path) {
+  if (typeof path !== "string")
+    throw new TypeError("expected str, not " + typeof path);
+  if (WINDOWS)
+    return win32.resolve(path);
+  return normpath(path.startsWith("/") ? path : join(process.cwd(), path));
+}
+
+class PyFloat {
+  value;
+  constructor(value) {
+    this.value = value;
+  }
+}
+function round3(x) {
+  const away = x.toFixed(3);
+  if (!Number.isInteger(x * 16) || Math.abs(x * 16) % 2 !== 1)
+    return Number(away);
+  const toward = x.toFixed(4).slice(0, -1);
+  return Number(Number(toward.at(-1)) % 2 === 0 ? toward : away);
+}
+function floatRepr(x) {
+  const text = String(x);
+  return Number.isInteger(x) && !/[eE]/.test(text) ? text + ".0" : text;
+}
+function quote(text) {
+  let out = '"';
+  for (let i = 0;i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    const ch = text[i];
+    if (ch === '"')
+      out += "\\\"";
+    else if (ch === "\\")
+      out += "\\\\";
+    else if (ch === `
+`)
+      out += "\\n";
+    else if (ch === "\r")
+      out += "\\r";
+    else if (ch === "\t")
+      out += "\\t";
+    else if (ch === "\b")
+      out += "\\b";
+    else if (ch === "\f")
+      out += "\\f";
+    else if (c >= 32 && c <= 126)
+      out += ch;
+    else
+      out += "\\u" + c.toString(16).padStart(4, "0");
+  }
+  return out + '"';
+}
+function dumps(value) {
+  if (value === null || value === undefined)
+    return "null";
+  if (value instanceof PyFloat)
+    return floatRepr(value.value);
+  if (typeof value === "string")
+    return quote(value);
+  if (typeof value === "number")
+    return String(value);
+  if (typeof value === "boolean")
+    return value ? "true" : "false";
+  if (Array.isArray(value))
+    return "[" + value.map(dumps).join(",") + "]";
+  if (typeof value === "object") {
+    return "{" + Object.entries(value).map(([k, v]) => quote(k) + ":" + dumps(v)).join(",") + "}";
+  }
+  throw new TypeError("not JSON serializable: " + typeof value);
+}
+function newlines(text) {
+  return text.replace(/\r\n?/g, `
+`);
+}
+
+// src/core.ts
+import { readFileSync, readdirSync, realpathSync, statSync } from "fs";
+import { homedir } from "os";
+var MAX_IMPORT_HOPS = 4;
+var MAX_FILE_SIZE = 4 * 1024 * 1024;
+var FENCE = new RegExp(`^[${WS}]*(?:\`\`\`|~~~)`, "u");
+var SPAN = /`[^`\n]*`/gu;
+var IMPORT = new RegExp(`(?:^|(?<=[${WS}]))@((?:\\\\ |[^${WS}])+)`, "gu");
+var PATHS = new RegExp(`(?:^|\\n)paths[${WS}]*:`, "u");
+function truthy(value) {
+  if (Array.isArray(value))
+    return value.length > 0;
+  if (value !== null && typeof value === "object")
+    return Object.keys(value).length > 0;
+  return Boolean(value);
+}
+function loads(entries) {
+  return entries.filter((e) => e["event"] === "loaded" && truthy(e["file_path"]));
+}
+function hasSessionStart(entries) {
+  return loads(entries).some((e) => e["load_reason"] === "session_start");
+}
+function derive(entries) {
+  const found = loads(entries);
+  const core = [];
+  const seen = new Set;
+  for (const entry of found) {
+    if (entry["load_reason"] === "session_start" || entry["load_reason"] === "compact") {
+      add(core, seen, entry["file_path"]);
+    }
+  }
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const entry of found) {
+      if (entry["load_reason"] !== "include")
+        continue;
+      const parent = entry["parent_file_path"];
+      if (truthy(parent) && seen.has(key(parent)) && !seen.has(key(entry["file_path"]))) {
+        add(core, seen, entry["file_path"]);
+        changed = true;
+      }
+    }
+  }
+  return core;
+}
+function discover(cwd, home = homedir()) {
+  const core = [];
+  const seen = new Set;
+  const user = join(home, ".claude");
+  const roots = [join(user, "CLAUDE.md"), ...rules(join(user, "rules"))];
+  for (const directory of ancestors(cwd)) {
+    roots.push(join(directory, "CLAUDE.md"));
+    roots.push(join(directory, ".claude", "CLAUDE.md"));
+    roots.push(...rules(join(directory, ".claude", "rules")));
+    roots.push(join(directory, "CLAUDE.local.md"));
+  }
+  for (const path of roots)
+    collect(path, home, core, seen, 0);
+  return core;
+}
+function of(entries, cwd, home = homedir()) {
+  const core = derive(entries);
+  if (hasSessionStart(entries))
+    return core;
+  const merged = truthy(cwd) ? discover(cwd, home) : [];
+  const seen = new Set(merged.map(key));
+  for (const path of core)
+    add(merged, seen, path);
+  return merged;
+}
+function hasPaths(text) {
+  const front = splitFrontmatter(text)[0];
+  return front !== null && PATHS.test(front);
+}
+function splitFrontmatter(text) {
+  const lines = text.split(`
+`);
+  if (lines.length && strip(lines[0]) === "---") {
+    for (let index = 1;index < lines.length; index++) {
+      if (strip(lines[index]) === "---") {
+        return [lines.slice(1, index).join(`
+`), lstrip(lines.slice(index + 1).join(`
+`), `
+`)];
+      }
+    }
+  }
+  return [null, text];
+}
+function imports(text, base, home) {
+  const found = [];
+  let fenced = false;
+  for (const line of splitFrontmatter(text)[1].split(`
+`)) {
+    if (FENCE.test(line)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced)
+      continue;
+    for (const match of line.replace(SPAN, " ").matchAll(IMPORT)) {
+      found.push(resolve(match[1].replaceAll("\\ ", " "), base, home));
+    }
+  }
+  return found;
+}
+var lenientUtf8 = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true });
+function readText(path) {
+  try {
+    const stat = statSync(path);
+    if (!stat.isFile() || stat.size > MAX_FILE_SIZE)
+      return null;
+    return newlines(lenientUtf8.decode(readFileSync(path)));
+  } catch {
+    return null;
+  }
+}
+function isFile(path) {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+function collect(path, home, core, seen, hops) {
+  if (seen.has(key(path)))
+    return;
+  const text = readText(path);
+  if (text === null)
+    return;
+  add(core, seen, path);
+  if (hops >= MAX_IMPORT_HOPS)
+    return;
+  for (const target of imports(text, dirname(path), home)) {
+    for (const candidate of [target, rstrip(target, ".,;:!?)")]) {
+      if (isFile(candidate)) {
+        collect(candidate, home, core, seen, hops + 1);
+        break;
+      }
+    }
+  }
+}
+function* walk(top) {
+  let names;
+  try {
+    names = readdirSync(top);
+  } catch {
+    return;
+  }
+  const dirs = [];
+  const files = [];
+  for (const name of names) {
+    let isDir = false;
+    try {
+      isDir = statSync(join(top, name)).isDirectory();
+    } catch {}
+    (isDir ? dirs : files).push(name);
+  }
+  yield [top, dirs, files];
+  for (const name of dirs)
+    yield* walk(join(top, name));
+}
+function realpath(path) {
+  try {
+    return realpathSync(path);
+  } catch {
+    return abspath(path);
+  }
+}
+function rules(directory) {
+  const found = [];
+  const visited = new Set;
+  for (const [root, dirs, files] of walk(directory)) {
+    const real = realpath(root);
+    if (visited.has(real)) {
+      dirs.length = 0;
+      continue;
+    }
+    visited.add(real);
+    dirs.sort(compareCodePoints);
+    for (const name of [...files].sort(compareCodePoints)) {
+      if (!name.endsWith(".md"))
+        continue;
+      const path = join(root, name);
+      const text = readText(path);
+      if (text !== null && !hasPaths(text))
+        found.push(path);
+    }
+  }
+  return found;
+}
+function ancestors(cwd) {
+  let directory = abspath(cwd);
+  const chain = [directory];
+  for (;; ) {
+    const parent = dirname(directory);
+    if (parent === directory)
+      break;
+    chain.push(parent);
+    directory = parent;
+  }
+  return chain.reverse();
+}
+function resolve(target, base, home) {
+  if (target === "~" || target.startsWith("~/"))
+    target = join(home, target.slice(2));
+  return normpath(join(base, target));
+}
+function key(path) {
+  if (typeof path !== "string")
+    throw new TypeError("expected str, not " + typeof path);
+  return process.platform === "win32" ? path.replaceAll("/", "\\").toLowerCase() : path;
+}
+function add(core, seen, path) {
+  const k = key(path);
+  if (!seen.has(k)) {
+    seen.add(k);
+    core.push(path);
+  }
+}
+
+// src/log.ts
+import { closeSync, mkdirSync, openSync, readFileSync as readFileSync2, readdirSync as readdirSync2, renameSync, statSync as statSync2, unlinkSync, writeSync, writeFileSync } from "fs";
+var MAX_AGE = 7 * 24 * 3600;
+var ID = /^[A-Za-z0-9_-]{1,128}\n?$/;
+function validId(sessionId) {
+  return typeof sessionId === "string" && ID.test(sessionId);
+}
+function logPath(data, sessionId) {
+  return join(data, "sessions", sessionId + ".jsonl");
+}
+function pendingPath(data, sessionId) {
+  return join(data, "pending", sessionId);
+}
+function isOsError(error, code) {
+  const found = error?.code;
+  return typeof found === "string" && (code === undefined || found === code);
+}
+function append(data, sessionId, entry) {
+  const path = logPath(data, sessionId);
+  mkdirSync(dirname(path), { recursive: true });
+  const line = Buffer.from(dumps(entry) + `
+`, "utf8");
+  const fd = openSync(path, "a", 384);
+  try {
+    writeSync(fd, line);
+  } finally {
+    closeSync(fd);
+  }
+}
+var strictUtf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+function read(data, sessionId) {
+  let bytes;
+  try {
+    bytes = readFileSync2(logPath(data, sessionId));
+  } catch (error) {
+    if (isOsError(error, "ENOENT"))
+      return [];
+    throw error;
+  }
+  const entries = [];
+  for (const line of newlines(strictUtf8.decode(bytes)).split(`
+`)) {
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (entry !== null && typeof entry === "object" && !Array.isArray(entry))
+      entries.push(entry);
+  }
+  return entries;
+}
+function getPending(data, sessionId) {
+  let text;
+  try {
+    text = strip(newlines(strictUtf8.decode(readFileSync2(pendingPath(data, sessionId)))));
+  } catch (error) {
+    if (isOsError(error, "ENOENT"))
+      return null;
+    throw error;
+  }
+  return /^[+-]?[0-9]+(?:_[0-9]+)*$/.test(text) ? Number(text.replaceAll("_", "")) : 0;
+}
+function setPending(data, sessionId, state) {
+  const path = pendingPath(data, sessionId);
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, `${state}
+`);
+  renameSync(tmp, path);
+}
+function clearPending(data, sessionId) {
+  remove(pendingPath(data, sessionId));
+}
+function cleanup(data, sessionId) {
+  remove(logPath(data, sessionId));
+  clearPending(data, sessionId);
+}
+function prune(data, now = Date.now() / 1000, maxAge = MAX_AGE) {
+  for (const sub of ["sessions", "pending"]) {
+    const directory = join(data, sub);
+    let names;
+    try {
+      names = readdirSync2(directory);
+    } catch (error) {
+      if (isOsError(error))
+        continue;
+      throw error;
+    }
+    for (const name of names) {
+      const path = join(directory, name);
+      try {
+        if (now - statSync2(path).mtimeMs / 1000 > maxAge)
+          unlinkSync(path);
+      } catch (error) {
+        if (isOsError(error))
+          continue;
+        throw error;
+      }
+    }
+  }
+}
+function remove(path) {
+  try {
+    unlinkSync(path);
+  } catch (error) {
+    if (!isOsError(error, "ENOENT"))
+      throw error;
+  }
+}
+
+// src/restore.ts
+var LIMIT = 1e4;
+var REST = "These project instruction files are not in context after the compaction. Read these files now before continuing:";
+function reloaded(entries) {
+  let last = -1;
+  entries.forEach((e, index) => {
+    if (e["event"] === "compact")
+      last = index;
+  });
+  return new Set(loads(entries.slice(last + 1)).map((e) => key(e["file_path"])));
+}
+function missing(entries, files) {
+  const back = reloaded(entries);
+  return files.filter((path) => !back.has(key(path)));
+}
+function render(path, text) {
+  return `Project instructions from ${path} (re-attached by ruler after compaction):
+
+${strip(text, `
+`)}`;
+}
+function build(paths, limit = LIMIT, read = readText) {
+  const parts = [];
+  const rest = [];
+  for (const path of paths) {
+    const text = read(path);
+    if (text === null)
+      continue;
+    parts.push([path, render(path, splitFrontmatter(text)[1])]);
+  }
+  let context;
+  for (;; ) {
+    context = join2(parts.map(([, chunk]) => chunk), rest);
+    if (size(context) <= limit || parts.length === 0)
+      break;
+    rest.unshift(parts.pop()[0]);
+  }
+  while (size(context) > limit && rest.length) {
+    rest.pop();
+    context = join2([], rest);
+  }
+  return context;
+}
+function size(text) {
+  return text.length;
+}
+function join2(chunks, rest) {
+  const all = [...chunks];
+  if (rest.length)
+    all.push([REST, ...rest.map((path) => "- " + path)].join(`
+`));
+  return all.join(`
+
+`);
+}
+
+// src/handlers.ts
+import { homedir as homedir2 } from "os";
+var GRACE = 1;
+var STEP = 0.05;
+var systemClock = {
+  now: () => Date.now() / 1000,
+  monotonic: () => performance.now() / 1000,
+  sleep: (seconds) => Bun.sleepSync(seconds * 1000)
+};
+var NONE = { kind: "none" };
+function handle(payload, options) {
+  try {
+    return dispatch(payload, options);
+  } catch {
+    return NONE;
+  }
+}
+function dispatch(payload, options) {
+  const data = options.env["CLAUDE_PLUGIN_DATA"];
+  if (!data)
+    return NONE;
+  if (payload === null || typeof payload !== "object" || Array.isArray(payload))
+    return NONE;
+  const fields = payload;
+  const named = fields["hook_event_name"];
+  const event = truthy(named) ? named : options.event;
+  const sessionId = fields["session_id"];
+  const handler = typeof event === "string" && Object.hasOwn(HANDLERS, event) ? HANDLERS[event] : undefined;
+  if (handler === undefined || !validId(sessionId))
+    return NONE;
+  if (truthy(fields["agent_id"]))
+    return NONE;
+  return handler({
+    payload: fields,
+    event,
+    data,
+    sessionId,
+    env: options.env,
+    clock: options.clock ?? systemClock,
+    grace: options.grace ?? GRACE,
+    held: options.held ?? new Set
+  });
+}
+function stamp(clock) {
+  return new PyFloat(round3(clock.now()));
+}
+function instructionsLoaded(c) {
+  const entry = {
+    event: "loaded",
+    t: stamp(c.clock),
+    file_path: c.payload["file_path"] ?? null,
+    load_reason: c.payload["load_reason"] ?? null,
+    memory_type: c.payload["memory_type"] ?? null
+  };
+  if (truthy(c.payload["parent_file_path"]))
+    entry["parent_file_path"] = c.payload["parent_file_path"];
+  if (truthy(entry["file_path"]))
+    append(c.data, c.sessionId, entry);
+  return NONE;
+}
+function preCompact(c) {
+  try {
+    append(c.data, c.sessionId, { event: "precompact", t: stamp(c.clock), trigger: c.payload["trigger"] ?? null });
+  } catch (error) {
+    if (!isOsError(error))
+      throw error;
+  }
+  const files = coreOf(c);
+  const text = output(c.payload["custom_instructions"], files);
+  return text ? { kind: "compaction-instructions", text } : NONE;
+}
+function sessionStart(c) {
+  const source = c.payload["source"];
+  if (source === "startup") {
+    prune(c.data, c.clock.now());
+  } else if (source === "compact") {
+    append(c.data, c.sessionId, { event: "compact", t: stamp(c.clock) });
+    setPending(c.data, c.sessionId, 0);
+  }
+  return NONE;
+}
+function check(c) {
+  const state = getPending(c.data, c.sessionId);
+  if (state === null)
+    return NONE;
+  if (state === 0) {
+    setPending(c.data, c.sessionId, 1);
+    return NONE;
+  }
+  if (c.held.has(c.event)) {
+    const files = missingFiles(c, 0);
+    if (!(files.length && build(files)))
+      clearPending(c.data, c.sessionId);
+    return NONE;
+  }
+  const files = missingFiles(c, c.grace);
+  clearPending(c.data, c.sessionId);
+  const context = files.length ? build(files) : "";
+  return context ? { kind: "additional-context", event: c.event, context } : NONE;
+}
+function sessionEnd(c) {
+  cleanup(c.data, c.sessionId);
+  return NONE;
+}
+function home(env) {
+  return env["HOME"] || homedir2();
+}
+function readLog(c) {
+  try {
+    return read(c.data, c.sessionId);
+  } catch (error) {
+    if (isOsError(error) || error instanceof TypeError)
+      return null;
+    throw error;
+  }
+}
+function coreOf(c) {
+  return of(readLog(c) ?? [], c.payload["cwd"], home(c.env));
+}
+function missingFiles(c, grace) {
+  const deadline = c.clock.monotonic() + grace;
+  for (;; ) {
+    const entries = readLog(c);
+    if (entries === null) {
+      const cwd = c.payload["cwd"];
+      return discover(truthy(cwd) ? cwd : process.cwd(), home(c.env));
+    }
+    const files = missing(entries, of(entries, c.payload["cwd"], home(c.env)));
+    if (files.length === 0 || c.clock.monotonic() >= deadline)
+      return files;
+    c.clock.sleep(STEP);
+  }
+}
+var HANDLERS = {
+  InstructionsLoaded: instructionsLoaded,
+  PreCompact: preCompact,
+  SessionStart: sessionStart,
+  PostToolBatch: check,
+  UserPromptSubmit: check,
+  SessionEnd: sessionEnd
+};
+
+// src/entry.ts
+var HOST2 = "claude-code";
+var MiB = 1024 * 1024;
+var MAX_INPUT_BYTES = {
+  InstructionsLoaded: MiB,
+  PreCompact: MiB,
+  SessionStart: MiB,
+  PostToolBatch: 64 * MiB,
+  UserPromptSubmit: 16 * MiB
+};
+function maxInputBytes(event) {
+  return event !== undefined && Object.hasOwn(MAX_INPUT_BYTES, event) ? MAX_INPUT_BYTES[event] : DEFAULT_MAX_INPUT_BYTES;
+}
+var UNDELIVERABLE = new Set(["PostToolBatch"]);
+function effectOf(output) {
+  switch (output.kind) {
+    case "additional-context":
+      if (output.event === "UserPromptSubmit") {
+        return { kind: "add-context", text: output.context, audience: "model", placement: "prompt-input" };
+      }
+      return { kind: "no-decision" };
+    case "compaction-instructions":
+      return { kind: "no-decision" };
+    default:
+      return { kind: "no-decision" };
+  }
+}
+function options(argv, extra = {}) {
+  const [host, event] = argv;
+  if (host !== HOST2)
+    return null;
+  return {
+    codec: claudeCode,
+    handler: ({ invocation, env }) => effectOf(handle(invocation.native.input, { env, ...event === undefined ? {} : { event }, held: UNDELIVERABLE, ...extra })),
+    onFailure: "silent",
+    maxInputBytes: maxInputBytes(event)
+  };
+}
+
 // src/hook.ts
-process.exit(await main({ codec: claudeCode, handler: () => ({ kind: "no-decision" }) }));
+var opts = options(process.argv.slice(2));
+if (opts === null) {
+  process.stderr.write(`ruler: not a claude-code hook command: ${JSON.stringify(process.argv.slice(2))}
+`);
+  process.exit(0);
+}
+var code = 0;
+try {
+  code = await main(opts);
+} catch {}
+process.exit(code);
