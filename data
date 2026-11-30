@@ -1,0 +1,23 @@
+---
+claimed_at: 2026-11-30T04:56:23Z
+claimed_by: main
+class: standard
+completed: 2026-11-30T04:56:20Z
+created: 2026-11-30T04:54:29Z
+id: 5
+priority: high
+started: 2026-11-30T04:54:46Z
+status: done
+tags:
+- getty-bun
+title: B0 Map the Bun paths and install the getty-bun skills
+updated: 2026-11-30T04:56:23Z
+---
+
+OWNERS rows for bootstrap/, src/, dist/, package.json, bun.lock, tsconfig.json -> ruler-worker. .claude/skilletor.json: source agent-bun-runtime at v0.2.0 (v0.1.1 while 0.2.0 is unpublished), skills getty-bun-install and getty-bun-integration, skilletor sync; getty-bun-integration into the skills: of ruler-worker. Owner: main.
+
+OWNERS rows for Bun paths, skilletor source agent-bun-runtime v0.1.1 (0.2.0 not on npm yet), skills installed, worker skills, node_modules ignored
+
+Installed: getty-bun, getty-bun-install, getty-bun-integration (v0.1.1, 6d8c9ff); worker skills: getty-bun-integration, getty-bun-install. Review: pass (ruler-reviewer, 99 tests OK, Linux).
+
+Committed as cefc09f on getty-bun.
