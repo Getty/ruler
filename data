@@ -1,0 +1,31 @@
+---
+claimed_at: 2026-11-30T06:23:45Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-11-30T06:23:45Z
+created: 2026-11-30T04:54:45Z
+id: 12
+priority: high
+started: 2026-11-30T06:23:45Z
+status: done
+tags:
+- getty-bun
+title: B6 CI on Bun with drift checks
+updated: 2026-11-30T06:32:47Z
+---
+
+ci.yml / .cicd: setup-bun 1.4.5, bun install --frozen-lockfile, typecheck, bun test, rebuild plus cmp of dist/, starter render plus cmp, winlaunch leg stays. .github/ changes in own commits at the end, stay local; Getty pushes. Owner: ruler-worker. Depends on B5.
+
+ruler-worker: simpici runs only top-level .cicd/*.sh (image from file name, no auto-detection; providers only via SIMPICI_PROVIDERS, unset here), so nothing runs the removed Python suite. Plan: src/check-starters.ts (render getty-bun-install template from the pinned ref without skilletor, cross-check provider starters, gettyBun against requirement.schema.json), package.json 'check', .cicd/oven+bun+1.4.5+test.bun.sh; .github job with setup-bun separately.
+
+ruler-worker: ready for review. Group A (pushable): .cicd/oven+bun+1.4.5+test.bun.sh (new, 0755: image Bun == gettyBun.bunVersion, bun install --frozen-lockfile, bun run check), src/check-starters.ts + .test.ts (starters == fresh render of getty-bun-install at skilletor ref without skilletor, cross-checked against provider bootstrap/ at that ref; gettyBun against requirement.schema.json; == vars.bun_version), package.json scripts check-starters and check, docs/design.md layout rows, README Tests. Group B (local, Getty pushes): .github/workflows/ci.yml job bun with checkout v7.0.1 and setup-bun v2.2.0 pinned by sha, Bun 1.4.5. simpici runs only top-level .cicd/*.sh, no auto-detect, so no Python suite runs. Linux: bun run check 162/0 pass on harness Bun 1.4.5; same job in oven/bun:1.4.5 container exit 0; winlaunch job in python:3.12-slim ok for both .exe. Not run: real GitHub Actions.
+
+Review fixes: README CI paragraph rewrapped (<=78 cols). Group 2 design sentence for the bun job prepared as a patch outside the tree (path given to main agent); apply after commit 1 together with ci.yml. git apply --check passes against working-tree docs/design.md.
+
+Review: pass (Linux: frozen install + bun run check: typecheck 0, 162/0, check-dist equal, check-starters ok; .cicd script by hand and in oven/bun:1.4.5 container exit 0; drift detection tried 6 ways). Two commits; the .github one stays local.
+
+Committed: 9519e80 (checks, pushable), 49edca8 (CI job, local, Getty pushes)
+
+Second commit (setup-bun job) got a new hash 4921c2e after moving it to the end of the branch; k13 is now 3c68480
+
+History reworded (body line of the starter-check commit corrected): k12 commits are now 98b2c74 and 37d282b; no content change
