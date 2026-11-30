@@ -1,0 +1,23 @@
+---
+claimed_at: 2026-11-30T06:31:57Z
+claimed_by: ruler-release-manager
+class: standard
+completed: 2026-11-30T06:31:57Z
+created: 2026-11-30T04:54:46Z
+id: 14
+priority: high
+started: 2026-11-30T06:31:57Z
+status: done
+tags:
+- getty-bun
+title: B8 Release notes and update path
+updated: 2026-11-30T06:32:48Z
+---
+
+Changes under {{$NEXT}} only, no version: Python dropped, first start downloads Bun into ~/.getty, ruler idle until then, Windows via winlaunch. Release check. Release waits on agent-bun-runtime 0.2.1. Owner: ruler-release-manager. Depends on B6, B7.
+
+Step 1: Changes entries under {{$NEXT}} written (uncommitted), awaiting ruler-reviewer; release check done, see report
+
+Committed a4abcfc (Changes); .github commit moved to the end of the branch, tree unchanged
+
+Hash changed by the reword rebase: now ceeb759; no content change
