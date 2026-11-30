@@ -1,0 +1,25 @@
+---
+claimed_at: 2026-11-30T05:56:17Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-11-30T05:56:17Z
+created: 2026-11-30T04:54:44Z
+id: 11
+priority: high
+started: 2026-11-30T05:56:17Z
+status: done
+tags:
+- getty-bun
+title: 'B5w winlaunch: run the PowerShell starter'
+updated: 2026-11-30T05:56:17Z
+---
+
+In ruler's own copy winlaunch/, marked as a proposal for the shared source in the windows-developer hub: run may start powershell.exe -File {root}/bootstrap/getty-bun.ps1 run-ready, optional forced exit 0; test in test_winlaunch.py. Rebuild ruler.exe only if build.py reproduces on Linux. Own commit. Owner: ruler-worker.
+
+Repro check: build.py (zig 0.13.0, Linux x86_64) of current winlaunch.c is byte-identical to committed hooks/ruler.exe (sha256 53c8e5ec...). Next: tests for run powershell + exitcode 0, then C change.
+
+winlaunch.c: program word 'powershell' (System32 WindowsPowerShell v1.0 powershell.exe by GetSystemDirectoryW, + -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass) and directive 'exitcode 0'; marked ruler-local proposal for the hub in header + winlaunch/README.md. Two Windows-only tests added to test_winlaunch.py (NOT run: no Windows here). Repro: current source rebuilt byte-identical to old ruler.exe; new ruler.exe rebuilt (sha256 724d3939...), CI script logic ok on Linux. Python suite 99 OK, bun test 142 pass 0 fail (Linux x86_64).
+
+Review: pass on Linux (reproducible build cmp equal old and new, CI script ok, Python 99 OK, bun test 142/0). Windows tests not run. Hub card for tools/winlaunch goes via the report (no write outside this repo).
+
+Committed as fec895a on getty-bun; Windows tests not run.
