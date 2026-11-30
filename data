@@ -1,0 +1,27 @@
+---
+claimed_at: 2026-11-30T06:11:16Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-11-30T06:11:16Z
+created: 2026-11-30T04:54:44Z
+id: 10
+priority: high
+started: 2026-11-30T06:11:16Z
+status: done
+tags:
+- getty-bun
+title: B5 Switch the plugin to the getty-bun starter
+updated: 2026-11-30T06:11:18Z
+---
+
+bootstrap/ from the render; hooks/ruler as wrapper on run-ready, no exec, exit 0, prefilter kept; ensure hook async 600 s on SessionStart; SessionEnd hook dropped (prune stays); lib/ gone; test_starter on the new wrapper; mechanism, design, README in the same change. Owner: ruler-worker. Depends on B4.
+
+Worker done, uncommitted on getty-bun (HEAD fec895a). bootstrap/getty-bun.{sh,ps1} cmp-equal to a fresh skilletor render (v0.2.0, bun 1.4.5), no .cmd. hooks/ruler: prefilter, then sh getty-bun.sh run-ready dist/hook.js claude-code "$1" without exec, exit 0; winlaunch lines exitcode 0, skip x2, run powershell. New hooks/getty-bun + hooks/getty-bun.exe (byte copy of ruler.exe) for SessionStart ensure, async, 600 s, no matcher; passes the starter's exit code through (own choice, flagged). SessionEnd hook removed (handler kept in src). lib/, t/*.py, src/parity.test.ts removed; final parity before removal: 399/399 equal. src/starter.test.ts ports test_starter (21 tests). bun test 155 pass 0 fail; typecheck 0; check-dist equal; e2e per event with a real slot: exit 0 everywhere. Linux only, Windows not run. Stale for B6/B7 in the report.
+
+Ready for review: run bun run typecheck, bun test, bun run check-dist, cmp of bootstrap/ against a fresh render. Decision to review: ensure hook keeps exit 1 on a failed download (not forced to 0). CI still runs Python (B6); CLAUDE.md/.claude stale (B7).
+
+Review text findings fixed (no behaviour change): mechanism Aufraeumen (leftover pending mark: plugin-wide hot path until checked or pruned after 7 days; POSIX ~20 ms, Windows plus a PowerShell start per hot hook, ~350-720 ms per skill, unmeasured for ruler); hooks/ruler comment (winlaunch without CLAUDE_PLUGIN_DATA skips only the two hot events, starts PowerShell+Bun for the rest, entry exits 0); README Bun size ~51 MB download / ~103 MB installed; design Offen: switch landed without a Windows run, release waits for one. Gate on Linux: bun test 155 pass 0 fail (Bun 1.4.5 harness, scratch HOME), sh -n hooks/ruler ok. Not committed.
+
+Review: pass on Linux (frozen install, typecheck 0, bun test 155/0, check-dist equal, starters cmp-equal to render, sh -n ok, e2e per event exit 0). Final parity before removing lib/: 399/399. Text findings fixed; CLAUDE.md/.claude stale texts -> k13; ensure passes exit 1 through (provider contract, R3 scope) -> question to Getty.
+
+Committed as 1938120 on getty-bun (not pushed). Linux only; Windows not run.
