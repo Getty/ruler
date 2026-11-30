@@ -1,0 +1,25 @@
+---
+claimed_at: 2026-11-30T05:48:48Z
+claimed_by: ruler-measurer
+class: standard
+completed: 2026-11-30T05:48:48Z
+created: 2026-11-30T04:54:44Z
+id: 9
+priority: high
+started: 2026-11-30T05:48:48Z
+status: done
+tags:
+- getty-bun
+title: 'B4 Messung 8: ruler on Bun in a real session'
+updated: 2026-11-30T05:48:48Z
+---
+
+Before the switch. claude -p --plugin-dir in a temp HOME, haiku, one run: marker and second event hold at Bun hook time? stderr at exit 0 visible? first compaction before the first ensure? What waits on 0.2.1 is named. Owner: ruler-measurer. Depends on B3.
+
+Messung 8 written (measurements.md, ruler-remeasure skill Bun variant). Bun hooks 19-24 ms, marker and 2nd event hold; UserPromptSubmit attach works (1030 ms with grace wait); PreCompact adds no block so summary carries core copies (N1, python control clean); PostToolBatch held keeps marker, next prompt attaches; no fixtures; tmux skipped; 20 haiku runs 0.086 USD
+
+Review findings fixed in SKILL.md (On Bun variant: scratch-copy changes spelled out; mirror = empty file:// directory, as in Messung 8). No session runs.
+
+Review: pass (ruler-reviewer: typecheck 0, bun test 142/0, parity 399/399, check-dist equal, Python 99 OK; Linux). Skill text findings 1-2 fixed by measurer, diff checked by main. Interactive run skipped (one run per card); stays open.
+
+Committed as 7c4e894 on getty-bun
