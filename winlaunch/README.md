@@ -17,3 +17,11 @@ has the details.
 The source of truth is `tools/winlaunch` in the windows-developer hub; plugins
 carry a copy. After changing `winlaunch.c`, rebuild and copy the result over
 every `.exe` of the plugin.
+
+**Ruler-local proposal for the shared source** (k11, not in the hub yet): the
+program word `powershell` (Windows PowerShell 5.1 by its path in the system
+directory, started with `-NoLogo -NoProfile -NonInteractive -ExecutionPolicy
+Bypass`, for the getty-bun starter `getty-bun.ps1`) and the directive
+`exitcode 0` (exit 0 whatever the child returns). This copy differs from
+`tools/winlaunch` by these two until the hub adopts them or replaces them;
+then this copy follows the hub again.

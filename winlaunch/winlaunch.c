@@ -16,6 +16,7 @@
  *   skip <arg> unless <glob>  exit 0 at once when our first argument is <arg>
  *                             and no file matches <glob> -- the cheap early
  *                             exit a sh starter does before starting Python
+ *   exitcode 0                exit 0 whatever the child returns (fail open)
  * Words are separated by single spaces; quotes are not interpreted. A
  * placeholder that expands to a path with spaces still stays one argument.
  * Placeholders: {root} is the plugin root (the directory above the one this
@@ -23,13 +24,18 @@
  * $CLAUDE_PLUGIN_DATA.
  * <program> "python" picks a Python that really runs (python3.exe,
  * python.exe, py.exe -3 -- the Microsoft Store stubs in WindowsApps are
- * skipped) and sets PYTHONUTF8=1; "node" picks node.exe; anything else is
- * a path relative to the plugin root.
+ * skipped) and sets PYTHONUTF8=1; "node" picks node.exe; "powershell" is
+ * Windows PowerShell 5.1 by its path in the system directory (never looked
+ * up by name: a hook runs in the user's project) and gets -NoLogo -NoProfile
+ * -NonInteractive -ExecutionPolicy Bypass before the run line's own words,
+ * as in "run powershell -File {root}\bootstrap\getty-bun.ps1 run-ready ...";
+ * anything else is a path relative to the plugin root.
+ * "powershell" and "exitcode" are a ruler-local proposal for the shared source.
  *
  * No run directive, no script, no interpreter: exit 0 with no output. A hook
  * that is not meant for Windows is therefore off just by having no run line.
  * Otherwise stdin, stdout and stderr are inherited and the exit code is the
- * child's.
+ * child's, unless an exitcode 0 line says otherwise.
  *
  * Build: python -m ziglang cc -target x86_64-windows-gnu -Os -s -o x.exe winlaunch.c
  * Source of truth: windows-developer tools/winlaunch; plugins carry a copy.
@@ -203,6 +209,7 @@ int main(void)
 
 	/* Walk the directives. */
 	const wchar_t *run = NULL;
+	int exit0 = 0;
 	for (wchar_t *line = script; *line;) {
 		wchar_t *end = line;
 		while (*end && *end != L'\n') end++;
@@ -223,6 +230,8 @@ int main(void)
 					    && (!data[0] || !expand(u + 8, tmp, MAXCMD) || !any_match(tmp)))
 						return 0;
 				}
+			} else if (CompareStringOrdinal(d, -1, L"exitcode 0", -1, FALSE) == CSTR_EQUAL) {
+				exit0 = 1;
 			} else if (wstarts(d, L"env ")) {
 				wchar_t *eq = d + 4;
 				while (*eq && *eq != L'=') eq++;
@@ -261,6 +270,18 @@ int main(void)
 	} else if (wstarts(word, L"node") && plen == 4) {
 		if (!find_on_path(L"node.exe", program)) return 0;
 		add_arg(cmd, MAXCMD, program);
+	} else if (wstarts(word, L"powershell") && plen == 10) {
+		UINT sn = GetSystemDirectoryW(program, MAX_PATH);
+		if (!sn || sn >= MAX_PATH
+		    || !wcat(program, MAX_PATH * 2, L"\\WindowsPowerShell\\v1.0\\powershell.exe")) return 0;
+		DWORD a = GetFileAttributesW(program);
+		if (a == INVALID_FILE_ATTRIBUTES || (a & FILE_ATTRIBUTE_DIRECTORY)) return 0;
+		add_arg(cmd, MAXCMD, program);
+		add_arg(cmd, MAXCMD, L"-NoLogo");
+		add_arg(cmd, MAXCMD, L"-NoProfile");
+		add_arg(cmd, MAXCMD, L"-NonInteractive");
+		add_arg(cmd, MAXCMD, L"-ExecutionPolicy");
+		add_arg(cmd, MAXCMD, L"Bypass");
 	} else {
 		program[0] = 0;
 		if (!wcat(program, MAX_PATH * 2, root) || !wcat(program, MAX_PATH * 2, L"\\")
@@ -301,5 +322,5 @@ int main(void)
 	DWORD code = 0;
 	GetExitCodeProcess(pi.hProcess, &code);
 	CloseHandle(pi.hProcess);
-	return (int)code;
+	return exit0 ? 0 : (int)code;
 }
