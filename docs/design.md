@@ -81,7 +81,11 @@ Python 3, nur Standardbibliothek (wie agent-irc). Der heiße Pfad wird von einem
 | `lib/ruler/hook.py` | Einstieg: Ereignis auf Funktion abbilden, fail-open |
 | `t/` | `python3 -m unittest discover -s t -v`; Fixtures = echte Hook-Payloads aus Stufe 0 |
 | `package.json`, `bun.lock`, `tsconfig.json` | TS-Build auf getty-bun: `gettyBun` (Vertrag 1, Bun 1.4.5), SDK `@getty/agent-bun-runtime` exakt; Skripte `build`, `typecheck`, `test`, `check-dist` |
-| `src/` | TS-Quellen; bisher nur ein Platzhalter-Entry `hook.ts` (noch an keinen Hook gebunden), `bun test`, `check-dist.sh` (Neubau plus `cmp` gegen `dist/`) |
+| `src/` | TS-Quellen; `hook.ts` ist noch ein Platzhalter-Entry (an keinen Hook gebunden), `check-dist.sh` baut neu und vergleicht mit `cmp` gegen `dist/` |
+| `src/log.ts`, `core.ts`, `compact.ts`, `restore.ts` | Port von `lib/ruler/` mit gleichem Verhalten; Log und Markierung sind unter POSIX byteweise, was Python schreibt (eine Session kann mitten drin per Auto-Update wechseln) |
+| `src/compat.ts` | Python-Semantik, an der Dateien und Ausgaben hängen: `posixpath`, `json.dumps` mit `ensure_ascii`, `str.strip`/`\s`, `round(x, 3)`, Sortierung nach Codepoint |
+| `src/handlers.ts` | Verteilung aus `hook.py` als reine Funktion: Payload, Umgebung, Uhr und Schlaf rein, Ausgabe raus (nichts, `PreCompact`-Block, `additionalContext`); noch ohne Entry (B3) |
+| `src/*.test.ts`, `src/testlib.ts` | `bun test`: Spiegel von `t/test_*.py` und den Replays aus `test_hook.py`; `parity.test.ts` vergleicht jede Fixture, die erzwungene Lücke (wo nach `SessionStart(compact)` Dateien gemeldet werden) und eine Lücke mit Kern über `LIMIT` mit `lib/ruler` als Orakel und überspringt sich laut ohne `python3` oder `lib/` |
 | `dist/hook.js` | committetes Bundle aus `bun build --target=bun`, SDK eingebunden |
 | `docs/design.md`, `docs/design/` | dieses Design: Einstieg, Mechanismus, Messungen |
 | `.claude/rules/` | Wegweiser mit `paths:` auf die Teile des Designs |
@@ -108,4 +112,12 @@ enthält keine Kopie ihres Inhalts.
   Compaction, Fehlbestand, `/clear` und `/resume` innerhalb einer Session nicht; der
   Ersatz von der Platte fängt ein leeres Log auf.
 - **`PreCompact`-stdout ist undokumentiert** (Baustein 2).
+- **TS-Port unter Windows ungeprüft.** `src/log.ts` hängt mit `openSync(path, "a")` an;
+  ob Bun das unter Windows auf `FILE_APPEND_DATA` abbildet (was `log.py` per `CreateFileW`
+  erzwingt, damit parallele `InstructionsLoaded` sich nicht überschreiben), ist nicht
+  gemessen. Ebenso nähern `src/compat.ts` (`node:path.win32` statt `ntpath`) und `key()` in
+  `src/core.ts` (`toLowerCase` statt `LCMapStringEx`) Python nur an. Die Markierung
+  schreibt Python im Textmodus, unter Windows also `0\r\n`, `src/log.ts` immer `0\n`;
+  beide lesen beides. Vor der Umschaltung
+  (B5) ein Lauf unter Windows; reicht `"a"` nicht, `CreateFileW` über `bun:ffi`.
 
