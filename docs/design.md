@@ -80,6 +80,9 @@ Python 3, nur Standardbibliothek (wie agent-irc). Der heiße Pfad wird von einem
 | `lib/ruler/restore.py` | Fehlbestand berechnen, Kontext bauen, Größenobergrenze |
 | `lib/ruler/hook.py` | Einstieg: Ereignis auf Funktion abbilden, fail-open |
 | `t/` | `python3 -m unittest discover -s t -v`; Fixtures = echte Hook-Payloads aus Stufe 0 |
+| `package.json`, `bun.lock`, `tsconfig.json` | TS-Build auf getty-bun: `gettyBun` (Vertrag 1, Bun 1.4.5), SDK `@getty/agent-bun-runtime` exakt; Skripte `build`, `typecheck`, `test`, `check-dist` |
+| `src/` | TS-Quellen; bisher nur ein Platzhalter-Entry `hook.ts` (noch an keinen Hook gebunden), `bun test`, `check-dist.sh` (Neubau plus `cmp` gegen `dist/`) |
+| `dist/hook.js` | committetes Bundle aus `bun build --target=bun`, SDK eingebunden |
 | `docs/design.md`, `docs/design/` | dieses Design: Einstieg, Mechanismus, Messungen |
 | `.claude/rules/` | Wegweiser mit `paths:` auf die Teile des Designs |
 | `.claude/skills/ruler-remeasure/` | Messung interaktiv wiederholen (Entwickler-Skill, nicht Teil des Plugins) |
