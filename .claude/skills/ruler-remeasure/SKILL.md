@@ -72,6 +72,25 @@ Claude Code reported the files.
   `CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=40` and give
   prompts that read large files until it fires. Expected: check at the second
   `PostToolBatch`.
+- **On Bun (`dist/hook.js`, before and after B5).** Scratch copy of the plugin
+  (`git archive`), own `HOME`, `XDG_*`, `TMPDIR`, `GETTY_HOME`, `BUN_INSTALL`; credentials
+  copied into the temp `HOME/.claude`. Before B5 the repo's `hooks/ruler` is still the
+  Python starter and `bootstrap/` does not exist, so change the scratch copy: write the `sh`
+  wrapper into its `hooks/ruler`, keeping the `CLAUDE_PLUGIN_DATA` test and the `pending/*`
+  prefilter, ending in `sh "$root/bootstrap/getty-bun.sh" run-ready dist/hook.js claude-code "$1"`
+  (without `exec`) and `exit 0`; take `bootstrap/` from the `getty-bun-install` skill render;
+  in `hooks/hooks.json` add the async `ensure` `SessionStart` hook (600 s) and drop
+  `SessionEnd`. After B5 the repo itself has this layout. Log start/end in the wrapper with
+  `date +%s%N` to get hook times (hook events in stream-json carry no timestamps). Drive it with
+  `claude -p --input-format stream-json --output-format stream-json --verbose
+  --include-hook-events --model haiku --plugin-dir <copy>`, one process, the messages
+  (prompt with a tool, `/compact`, prompt with a tool, prompt) fed with `sleep 14`–`20`
+  between them: that keeps `/compact` and its reload in one process (separate `claude -p
+  --resume` processes report every file as `session_start`). `GETTY_BUN_MIRROR` pointing at an empty
+  `file://` directory keeps Bun missing for the whole session (`ensure` fails). `log.py` and `timeline.py` work with the temp
+  `HOME`; without `SessionEnd` the log stays: delete `$HOME/.claude/plugins/data` between runs.
+  Hook stderr is in the stream's `hook_response` and in the transcript's `hook_success`
+  and `async_hook_response` attachments, never in the text output of `-p`.
 
 ## Finish
 
