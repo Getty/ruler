@@ -1,0 +1,11 @@
+---
+class: standard
+created: 2026-11-30T06:28:12Z
+id: 16
+priority: medium
+status: todo
+title: Install the declared karr skills
+updated: 2026-11-30T06:28:12Z
+---
+
+skilletor.json declares kanban-issues-karr-ticket and kanban-issues-karr-coordination, but neither is installed (source karr not trusted); all four agents preload kanban-issues-karr-ticket. Trust the source and sync (found in the k13 review). Owner: main.
