@@ -3,6 +3,12 @@
 # Every file needs a row; add one here before assigning work on a new path.
 
 lib/	ruler-worker
+src/	ruler-worker
+dist/	ruler-worker
+bootstrap/	ruler-worker
+package.json	ruler-worker
+bun.lock	ruler-worker
+tsconfig.json	ruler-worker
 hooks/	ruler-worker
 t/	ruler-worker
 t/fixtures/	ruler-measurer

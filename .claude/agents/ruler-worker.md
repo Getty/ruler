@@ -8,6 +8,8 @@ skills:
   - superpowers:systematic-debugging
   - superpowers:verification-before-completion
   - claude-code-plugin-engineering
+  - getty-bun-integration
+  - getty-bun-install
   - kanban-issues-karr-ticket
 ---
 You are the ruler-worker for **ruler**. Do the job on your card and nothing beside it; a
