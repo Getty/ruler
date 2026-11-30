@@ -8,7 +8,7 @@ compaction, and keeps copies of them out of the compaction summary.
 criterion. It is written in German: *Kern* = core, *Baustein* = building block,
 *Stufe* = stage. How ruler works is in [docs/design/mechanism.md](docs/design/mechanism.md),
 what we measured in [docs/design/measurements.md](docs/design/measurements.md); the
-rules in `.claude/rules/` point there when you touch `lib/`, `hooks/` or `t/`. Read
+rules in `.claude/rules/` point there when you touch `src/`, `hooks/` or `t/`. Read
 the index before judging whether something is in scope. Repeat a measurement with
 the skill `ruler-remeasure`.
 
@@ -17,7 +17,10 @@ the skill `ruler-remeasure`.
 2026-09-29: all stages are done, accepted with `claude -p` and in an interactive
 session (which found and fixed a duplicate re-attach after `/compact`); README and
 marketplace entry (`ruler@getty`) are there. Open: interactive auto-compaction and
-forced-gap runs, see design, *Offen*. Update this paragraph when that changes.
+forced-gap runs, see design, *Offen*. 2026-11-30, branch
+`getty-bun`: ruler runs as TypeScript on getty-bun, Python is gone; the release waits
+for agent-bun-runtime 0.2.1 (PreCompact block, PostToolBatch context) and a Windows
+run. Update this paragraph when that changes.
 
 ## Rules
 
@@ -25,13 +28,17 @@ forced-gap runs, see design, *Offen*. Update this paragraph when that changes.
   limits come from a recorded payload in `t/fixtures/` or from the current docs
   at code.claude.com/docs — they change between Claude Code versions. Every
   such fact in the design carries its date and Claude Code version.
-- **Fail open.** Every hook path exits 0. ruler uses documented hooks only,
-  writes only under `${CLAUDE_PLUGIN_DATA}`, and starts neither network
-  connections nor subprocesses. Details: mechanism, *Fehlerverhalten*.
+- **Fail open.** Every path of ruler's hooks exits 0, except that the async
+  `ensure` hook passes the starter's code through. ruler uses documented
+  hooks only; its own code (wrappers and entry) writes only under
+  `${CLAUDE_PLUGIN_DATA}`, opens no network connection and starts no process
+  but the getty-bun starter. The starter follows the getty-bun contract and
+  installs Bun only in `ensure`. Details: mechanism, *Fehlerverhalten*.
 - **The design stays true.** Findings go into `docs/design.md` in the same
   change as the code they affect; where code and design disagree, one of them
   is a bug.
-- Python 3, stdlib only. Tests: `python3 -m unittest discover -s t -v`.
+- TypeScript on getty-bun (Bun 1.4.5, `@getty/agent-bun-runtime`), no runtime
+  dependencies beyond the SDK. Check: `bun install --frozen-lockfile && bun run check`.
 - The design is German; code, comments, README, commit messages and every text
   ruler puts in front of the model are English.
 - Commits: summary imperative or `<component>: <what>`, no Conventional Commits type (`feat:`, `fix:` …), no `--signoff`.

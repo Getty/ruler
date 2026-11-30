@@ -24,6 +24,7 @@ create cards. Apply the skills above silently.
 
 - Each run starts real Claude sessions and costs tokens: one run per card, the cheapest
   model that shows the behaviour (`haiku`), and kill the tmux session when done.
-- Inspect ruler's log before `/exit`: `SessionEnd` deletes it.
+- ruler has no `SessionEnd` hook any more: the log stays; clear the scratch data dir
+  between runs.
 - A step of `ruler-remeasure` that no longer works goes into your report and, fixed,
   into the skill.

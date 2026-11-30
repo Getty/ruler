@@ -10,7 +10,7 @@ import sys
 
 paths = sys.argv[1:] or glob.glob(os.path.expanduser("~/.claude/plugins/data/ruler-inline/sessions/*.jsonl"))
 if not paths:
-    sys.exit("no ruler log (SessionEnd removes it: read it before /exit)")
+    sys.exit("no ruler log (none written yet, or pruned after 7 days)")
 for path in paths:
     print(os.path.basename(path))
     for line in open(path):
