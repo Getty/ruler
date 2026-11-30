@@ -1,0 +1,27 @@
+---
+claimed_at: 2026-11-30T05:24:22Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-11-30T05:24:22Z
+created: 2026-11-30T04:54:43Z
+id: 7
+priority: high
+started: 2026-11-30T05:24:22Z
+status: done
+tags:
+- getty-bun
+title: B2 Port the library to TS with a parity harness
+updated: 2026-11-30T05:24:23Z
+---
+
+Port log, core, compact, restore to src/; clock and sleep injectable; bun:test against the same fixtures. Parity: every fixture and the forced gap through Python and TS, same parsed stdout and same log files. Windows parts (normcase, FILE_APPEND_DATA) via bun:ffi or documented open. Owner: ruler-worker. Depends on B1.
+
+B2 started: reading lib/ruler and t/, plan src/{log,core,compact,restore,handlers}.ts + bun:test mirrors + parity harness against python oracle
+
+B2 ready for review (uncommitted tree on getty-bun). New: src/{compat,log,core,compact,restore,handlers}.ts, tests src/{compat,log,core,compact,restore,handlers,parity}.test.ts + src/testlib.ts; docs/design.md layout rows + Offen point on Windows (append via openSync 'a' vs FILE_APPEND_DATA unmeasured, win32 path/normcase approximations; no bun:ffi). Gate on Linux x86_64, Bun 1.4.5 harness, Python 3.13.5: typecheck 0; bun test 122 pass 0 fail; parity 7 sequences (4 fixtures + 3 forced gaps) x 3 runs (ts, py/ts alternating both ways): compared 384, equal 384, differing 0, 4 equal only after parsing (JSON separators); check-dist equal; python unittest 99 OK. dist/hook.js unchanged. Windows not run.
+
+Review findings fixed (worker): (1) parity.test.ts adds 'manual-compact (forced gap, over LIMIT)' (core padded past 10000 UTF-16 units, oracle cuts files and lists them; mutation of the list prefix in restore.ts turns it red), drops the no-op forced gap of resume-manual-compact (nothing reported after compaction) and reports per run and in total which runs attach, asserted against the expected set. (2) design.md row: byte for byte under POSIX; Offen lists Python's text-mode marker 0\r\n on Windows vs 0\n from log.ts. (3) compat.ts round3 rounds exact ties half-even like Python round(x, 3), test with all eight k/16 ties plus negative. Gate on Linux: typecheck 0, bun test 123 pass 0 fail, parity 399/399 equal, 3 runs attach, check-dist equal, python3 unittest 99 OK. Card stays in review.
+
+Re-review: pass (typecheck 0, bun test 123/0, parity 399/399, check-dist equal, Python 99 OK; Linux).
+
+Committed in 640d8e9
