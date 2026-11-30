@@ -1,0 +1,27 @@
+---
+claimed_at: 2026-11-30T05:39:07Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-11-30T05:39:07Z
+created: 2026-11-30T04:54:43Z
+id: 8
+priority: high
+started: 2026-11-30T05:39:07Z
+status: done
+tags:
+- getty-bun
+title: B3 Hook entry on the SDK codec
+updated: 2026-11-30T05:39:08Z
+---
+
+src/hook.ts -> dist/hook.js: main with onFailure silent (0.2.0) and maxInputBytes per event. UserPromptSubmit through the codec as add-context. PreCompact (plain text) and PostToolBatch (additionalContext) wait for agent-bun-runtime 0.2.1: handlers ready and tested against the fixtures, the waiting spots marked; no own stdout around the contract. Owner: ruler-worker. Depends on B2.
+
+Part 1 (SDK 0.2.0 pin, bun.lock, dist rebuilt; API unchanged besides onFailure silent) and part 2 (src/entry.ts + src/hook.ts entry, held marker for PostToolBatch until 0.2.1, WAITS-0.2.1 tags, entry.test.ts, design rows + mechanism 'TS-Entry') done. Gate on linux-x64, harness Bun 1.4.5: typecheck 0, bun test 141 pass 0 fail, parity 399/399, check-dist equal, Python 99 OK.
+
+Ready for review: two parts (SDK bump; entry). Part 1 diff alone in /tmp/k8-part1.patch (package.json, bun.lock, dist/hook.js); part 2 is the rest. Not run on Windows/macOS; no Claude Code run.
+
+Review fixes done: held PostToolBatch reads the log once with no grace wait (missingFiles takes the wait; held passes 0), new test 'held: a check with files missing reads once and does not wait' (red 21 sleeps, then green); mechanism.md N2 cost reworded; entry.test.ts comment on the hand-reset marker. dist rebuilt. Gate on Linux, harness Bun 1.4.5: typecheck 0, bun test 142 pass 0 fail, parity 399/399 equal, check-dist equal, Python 99 OK. Held PostToolBatch via dist/hook.js: 21 ms (was ~1031 ms). Not committed.
+
+Re-review: pass (frozen install, typecheck 0, bun test 142/0, parity 399/399, check-dist equal, Python 99 OK; Linux). Two commits: SDK 0.2.0 pin + skilletor v0.2.0, then the entry.
+
+Committed: b06362b (SDK 0.2.0), d152f3d (entry on the 0.2.0 codec)
