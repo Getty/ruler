@@ -335,11 +335,11 @@ var encoder = new TextEncoder;
 async function main(options) {
   const writeError = options.stderr ?? writeStderr;
   const policy = options.onFailure ?? "open";
-  if (policy !== "open" && policy !== "closed") {
-    await report(writeError, new AgentRuntimeError("INTERNAL_ERROR", "input", `main(): onFailure must be "open" or "closed", got ${describeValue(policy)}`));
+  if (policy !== "open" && policy !== "closed" && policy !== "silent") {
+    await report(writeError, new AgentRuntimeError("INTERNAL_ERROR", "input", `main(): onFailure must be "open", "closed" or "silent", got ${describeValue(policy)}`));
     return 1;
   }
-  const failed = policy === "closed" ? 2 : 1;
+  const failed = policy === "closed" ? 2 : policy === "silent" ? 0 : 1;
   let output;
   try {
     output = await respond(options);
