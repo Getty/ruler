@@ -301,6 +301,8 @@ describe("fail open", () => {
       {},
       { hook_event_name: "PreCompact" },
       { hook_event_name: "PreCompact", session_id: "../../x" },
+      { hook_event_name: "PreCompact", session_id: "abc\n", cwd: project },
+      { hook_event_name: "SessionStart", session_id: "abc\n", cwd: project, source: "compact" },
       { hook_event_name: "Unknown", session_id: "abc" },
       { hook_event_name: "PostToolBatch", session_id: "abc" },
       { hook_event_name: "InstructionsLoaded", session_id: "abc" },

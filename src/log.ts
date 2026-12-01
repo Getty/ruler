@@ -6,9 +6,7 @@ import { dirname, dumps, join, newlines, strip } from "./compat.js";
 
 export const MAX_AGE = 7 * 24 * 3600;
 
-// Python's $ also matches before a final newline; kept, so both versions take
-// the same ids and name the same files.
-const ID = /^[A-Za-z0-9_-]{1,128}\n?$/;
+const ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 export type Entry = Record<string, unknown>;
 

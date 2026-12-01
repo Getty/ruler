@@ -139,7 +139,6 @@ test("valid id", () => {
   for (const bad of ["", "../x", "a/b", "a.b", null, 7, "x".repeat(129)]) expect(log.validId(bad)).toBe(false);
 });
 
-test("valid id takes one trailing newline, as Python's $ does", () => {
-  expect(log.validId("abc\n")).toBe(true);
-  expect(log.validId("abc\n\n")).toBe(false);
+test("valid id takes no newline, a trailing one included", () => {
+  for (const bad of ["abc\n", "abc\n\n", "\nabc", "a\nb", "\n", "abc\r\n"]) expect(log.validId(bad)).toBe(false);
 });

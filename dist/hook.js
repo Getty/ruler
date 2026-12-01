@@ -977,7 +977,7 @@ function add(core, seen, path) {
 // src/log.ts
 import { closeSync, mkdirSync, openSync, readFileSync as readFileSync2, readdirSync as readdirSync2, renameSync, statSync as statSync2, unlinkSync, writeSync, writeFileSync } from "fs";
 var MAX_AGE = 7 * 24 * 3600;
-var ID = /^[A-Za-z0-9_-]{1,128}\n?$/;
+var ID = /^[A-Za-z0-9_-]{1,128}$/;
 function validId(sessionId) {
   return typeof sessionId === "string" && ID.test(sessionId);
 }
