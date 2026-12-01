@@ -10,6 +10,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import * as compact from "./compact.js";
 import { MAX_INPUT_BYTES } from "./entry.js";
 import * as log from "./log.js";
 import { ROOT, cleanup, tempDir, tree } from "./testlib.js";
@@ -113,24 +114,22 @@ describe("hooks/ruler with a ready slot", () => {
     expect(entries[0]!["file_path"]).toBe(join(cwd, "CLAUDE.md"));
   });
 
-  // WAITS-0.2.1 (N1) (N2): PreCompact says nothing and PostToolBatch holds its
-  // attach, so the next prompt attaches.
-  test("a whole round: compaction, marker, attach on the next prompt", () => {
+  test("a whole round: block at the compaction, marker, attach at the second batch", () => {
     start("InstructionsLoaded", { file_path: join(cwd, "CLAUDE.md"), load_reason: "session_start" });
-    expect(start("PreCompact", { trigger: "manual", custom_instructions: null }).stdout).toBe("");
+    expect(start("PreCompact", { trigger: "manual", custom_instructions: null }).stdout).toBe(compact.block([join(cwd, "CLAUDE.md")]) + "\n");
     expect(log.read(data, "abc").at(-1)).toMatchObject({ event: "precompact", trigger: "manual" });
     expect(start("SessionStart", { source: "compact" }).stdout).toBe("");
     expect(log.getPending(data, "abc")).toBe(0);
     expect(start("PostToolBatch", { tool_calls: [] }).stdout).toBe("");
-    expect(start("PostToolBatch", { tool_calls: [] }).stdout).toBe("");
     expect(log.getPending(data, "abc")).toBe(1);
-    const attach = start("UserPromptSubmit", { prompt: "go on" });
+    const attach = start("PostToolBatch", { tool_calls: [] });
+    expect(attach.stdout).toStartWith('{"hookSpecificOutput":{"hookEventName":"PostToolBatch","additionalContext":"');
     expect(attach.stdout.endsWith("\n")).toBe(true);
     const output = JSON.parse(attach.stdout) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } };
-    expect(output.hookSpecificOutput.hookEventName).toBe("UserPromptSubmit");
     expect(output.hookSpecificOutput.additionalContext).toContain("Marker: STARTER.");
+    expect(attach.stderr).toBe("");
     expect(log.getPending(data, "abc")).toBeNull();
-    expect(start("UserPromptSubmit", { prompt: "and on" }).stdout).toBe("");
+    expect(start("UserPromptSubmit", { prompt: "go on" }).stdout).toBe("");
   });
 
   test("writes only below the data directory", () => {

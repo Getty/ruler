@@ -24,23 +24,17 @@ export function maxInputBytes(event: string | undefined): number {
   return event !== undefined && Object.hasOwn(MAX_INPUT_BYTES, event) ? MAX_INPUT_BYTES[event]! : DEFAULT_MAX_INPUT_BYTES;
 }
 
-// WAITS-0.2.1 (N2): the 0.2.0 codec has no placement for additionalContext on
-// PostToolBatch. Until it has, the check there must not use up the marker for
-// an attach it cannot deliver: the next UserPromptSubmit attaches instead.
-export const UNDELIVERABLE: ReadonlySet<string> = new Set(["PostToolBatch"]);
+const PLACEMENT = { UserPromptSubmit: "prompt-input", PostToolBatch: "tool-batch-result" } as const;
 
+// A text the codec refuses (compaction instructions that are blank or start
+// with "{") is not filtered here: main() fails, and "silent" makes that exit 0
+// with nothing on stdout.
 export function effectOf(output: Output): HookEffect {
   switch (output.kind) {
     case "additional-context":
-      if (output.event === "UserPromptSubmit") {
-        return { kind: "add-context", text: output.context, audience: "model", placement: "prompt-input" };
-      }
-      // WAITS-0.2.1 (N2): PostToolBatch, held back by UNDELIVERABLE.
-      return { kind: "no-decision" };
+      return { kind: "add-context", text: output.context, audience: "model", placement: PLACEMENT[output.event] };
     case "compaction-instructions":
-      // WAITS-0.2.1 (N1): the 0.2.0 codec has no effect for PreCompact plain
-      // text; the log line is written, the block is not.
-      return { kind: "no-decision" };
+      return { kind: "compaction-instructions", text: output.text };
     default:
       return { kind: "no-decision" };
   }
@@ -53,7 +47,7 @@ export function options(argv: readonly string[], extra: Pick<Options, "clock" | 
   return {
     codec: claudeCode,
     handler: ({ invocation, env }) =>
-      effectOf(handle(invocation.native.input, { env, ...(event === undefined ? {} : { event }), held: UNDELIVERABLE, ...extra })),
+      effectOf(handle(invocation.native.input, { env, ...(event === undefined ? {} : { event }), ...extra })),
     onFailure: "silent",
     maxInputBytes: maxInputBytes(event),
   };

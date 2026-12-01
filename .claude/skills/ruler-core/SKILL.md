@@ -23,7 +23,7 @@ Source: the layout table in `docs/design.md`.
 | `hooks/getty-bun` | launcher for `ensure`; passes the starter's exit code through |
 | `hooks/*.exe` | winlaunch build, byte copies (see Traps) |
 | `bootstrap/getty-bun.{sh,ps1}` | getty-bun starters, a render of `getty-bun-install` (skilletor source `agent-bun-runtime`, `vars.bun_version`); never edit |
-| `package.json`, `bun.lock`, `tsconfig.json` | `gettyBun` pin (Bun 1.4.5), SDK `@getty/agent-bun-runtime` exact |
+| `package.json`, `bun.lock`, `tsconfig.json` | `gettyBun` pin (Bun 1.4.5), SDK `@getty/agent-bun-runtime` exact (until 0.2.1 is on npm: the tarball in `vendor/`) |
 | `src/` | `log.ts` event log and marker, `core.ts` core from log and disk, `compact.ts` `PreCompact` block, `restore.ts` gap and context, `handlers.ts` dispatch, `entry.ts`/`hook.ts` entry on the SDK codec; `compat.ts` Python semantics the on-disk format depends on; `*.test.ts` the suite; `check-*.{sh,ts}` drift checks |
 | `dist/hook.js` | committed bundle of `src/hook.ts` |
 | `t/fixtures/` | recorded hook payloads, read by the tests |
@@ -90,9 +90,9 @@ Source: `CLAUDE.md`, `Changes`, commit `ffaaf00`.
   build over every `.exe`; never edit an `.exe`.
 - Windows paths (`hooks/*.exe`, `getty-bun.ps1`, case-folded path comparison, append
   mode) do not run on Linux; the CI is Ubuntu only. Say which platforms a check ran on.
-- `PreCompact` (block) and `PostToolBatch` (`additionalContext`) wait for
-  agent-bun-runtime 0.2.1: grep `WAITS-0.2.1` in `src/`. Until then the entry answers
-  `no-decision` there and `PostToolBatch` keeps the marker so the next prompt attaches.
+- agent-bun-runtime 0.2.1 is not on npm yet: the SDK comes from the tarball in
+  `vendor/` and the skilletor source is pinned to its commit (k17). After the npm
+  release: exact `0.2.1`, ref `v0.2.1`, and `vendor/` goes away.
 - `t/fixtures/` holds recorded payloads (`t/fixtures/README.md`); never edit by hand.
   `src/testlib.ts` replays them at a moved project path.
 - `claude -p` and the interactive TUI report reloaded files at different moments

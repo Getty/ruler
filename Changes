@@ -17,10 +17,6 @@ Revision history for ruler
     `getty-bun.ps1` starter instead of Python. Not yet tested on Windows.
     Each hook that reaches Bun there pays a PowerShell start (several
     hundred ms, unmeasured).
-  - Not there yet: the `PreCompact` block, so copies of the core can end up in
-    the compaction summary, and the attach in the middle of a turn after an
-    auto-compaction, so the core then comes with the next prompt, when
-    something was missing. Both wait for agent-bun-runtime 0.2.1.
   - The Claude Code plugin takes its version from the commit, so every push to
     main reaches marketplace users with auto-update.
 

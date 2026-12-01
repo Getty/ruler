@@ -84,10 +84,10 @@ von einem `sh`-Wrapper abgefangen, unter Windows von winlaunch (mechanism, *Hei�
 | `package.json`, `bun.lock`, `tsconfig.json` | TS-Build auf getty-bun: `gettyBun` (Vertrag 1, Bun 1.4.5), SDK `@getty/agent-bun-runtime` 0.2.1 als `file:`-Abhängigkeit auf `vendor/` (Übergang, siehe dort); Skripte `build`, `typecheck`, `test`, `check-dist`, `check-starters` und `check` (alle Prüfungen nacheinander) |
 | `vendor/getty-agent-bun-runtime-0.2.1.tgz` | Übergang (k17): das SDK 0.2.1, gepackt aus agent-bun-runtime `6268b96` (Branch `next-0.2.1`), weil 0.2.1 noch nicht auf npm liegt; derselbe Commit ist der `ref` der skilletor-Quelle. Nach dem npm-Release ersetzt durch `@getty/agent-bun-runtime` exakt `0.2.1` von npm und `ref` `v0.2.1`; `vendor/` entfällt dann |
 | `src/` | TS-Quellen; `check-dist.sh` baut neu und vergleicht mit `cmp` gegen `dist/`; `check-starters.ts` prüft ohne skilletor gegen agent-bun-runtime am `ref` aus `.claude/skilletor.json`: `gettyBun` gegen dessen `requirement.schema.json` und gleich `vars.bun_version`, die Starter gleich einem frischen Render der `getty-bun-install`-Vorlage (eigener Renderer für genau deren Form, sonst Abbruch), und dieser Render gleich den Startern des Providers bei gleicher Version (dessen CI rendert mit echtem nunjucks). Holt die Dateien von raw.githubusercontent.com, mit `--source DIR` aus einem Checkout |
-| `src/hook.ts`, `src/entry.ts` | Entry für alle Events: `main()` des SDK mit Codec `claude-code`, `onFailure: "silent"`, `maxInputBytes` je Event aus argv (`claude-code <Event>`); auf `PreCompact` und `PostToolBatch` nutzt der Entry den Codec von 0.2.1 noch nicht (k18; mechanism, *TS-Entry*) |
+| `src/hook.ts`, `src/entry.ts` | Entry für alle Events: `main()` des SDK mit Codec `claude-code`, `onFailure: "silent"`, `maxInputBytes` je Event aus argv (`claude-code <Event>`); `PreCompact` geht als `compaction-instructions` (Klartext), `additionalContext` als `add-context` hinaus (`UserPromptSubmit`: `prompt-input`, `PostToolBatch`: `tool-batch-result`; k18, mechanism, *TS-Entry*) |
 | `src/log.ts`, `core.ts`, `compact.ts`, `restore.ts` | Port der früheren Python-Bibliothek `lib/ruler/` (entfernt mit k10) mit gleichem Verhalten; Log und Markierung sind unter POSIX byteweise, was Python schrieb (eine Session kann mitten drin per Auto-Update wechseln) |
 | `src/compat.ts` | Python-Semantik, an der Dateien und Ausgaben hängen: `posixpath`, `json.dumps` mit `ensure_ascii`, `str.strip`/`\s`, `round(x, 3)`, Sortierung nach Codepoint |
-| `src/handlers.ts` | Verteilung als reine Funktion: Payload, Umgebung, Uhr und Schlaf rein, Ausgabe raus (nichts, `PreCompact`-Block, `additionalContext`); Option `held` für Events, deren `additionalContext` der Aufrufer nicht zustellen kann |
+| `src/handlers.ts` | Verteilung als reine Funktion: Payload, Umgebung, Uhr und Schlaf rein, Ausgabe raus (nichts, `PreCompact`-Block, `additionalContext`) |
 | `src/*.test.ts`, `src/testlib.ts` | `bun test`: Port der früheren Python-Suite (`t/test_*.py`, entfernt mit k10) und der Replays; `entry.test.ts` prüft den Entry über `main()` und `dist/hook.js` direkt auf Bun; `starter.test.ts` prüft `hooks.json`, Wrapper und Launcher als Prozesse, mit einem Slot von Hand unter einem Scratch-`GETTY_HOME`. `check-starters.test.ts` prüft Renderer und Schemaprüfung von `check-starters.ts` ohne Netz. Der Paritätslauf gegen `lib/ruler` lief bis k10: 399 von 399 Ausgaben gleich |
 | `t/fixtures/` | aufgezeichnete Hook-Payloads (Stufe 0, Messungen); nur lesen |
 | `dist/hook.js` | committetes Bundle aus `bun build --target=bun`, SDK eingebunden |
@@ -115,13 +115,16 @@ enthält keine Kopie ihres Inhalts.
 - **Interaktive Session.** Nur `/compact` ist interaktiv gemessen (Messung 7). Auto-
   Compaction, Fehlbestand, `/clear` und `/resume` innerhalb einer Session nicht; der
   Ersatz von der Platte fängt ein leeres Log auf.
-- **`PreCompact`-stdout ist undokumentiert** (Baustein 2).
-- **SDK 0.2.1.** Der Codec von agent-bun-runtime 0.2.1 kodiert `PreCompact`-Klartext (N1)
-  und `additionalContext` auf `PostToolBatch` (N2) und ist im Bundle; der TS-Entry nutzt
-  ihn dort noch nicht (k18), bis dahin gilt mechanism, *TS-Entry*. Die Stellen tragen
-  `WAITS-0.2.1`. ruler wird erst veröffentlicht, wenn 0.2.1 auf npm liegt und der Entry
-  beides schreibt. Messung 8 hat den Zwischenstand mit `claude -p` geprüft (kein Block,
-  Nachreichen erst beim nächsten Prompt).
+- **`PreCompact`-stdout ist dokumentiert** (Baustein 2): hooks.md auf code.claude.com/docs,
+  abgerufen 2026-11-30 (Stand Claude Code 2.1.332), nennt stdout bei `exit 0` als
+  Anweisungen für die Zusammenfassung. Bis dahin war das Verhalten nur gemessen (Messung 4).
+- **SDK 0.2.1.** Der TS-Entry schreibt seit k18 den `PreCompact`-Block (N1) und
+  `additionalContext` auf `PostToolBatch` (N2) über den Codec von agent-bun-runtime 0.2.1
+  (mechanism, *TS-Entry*); geprüft mit `bun test` gegen die aufgezeichneten Sessions, noch
+  nicht in einer echten Session: Die Messung dazu steht aus (k19). Messung 8 beschreibt den
+  Zwischenstand davor (kein Block, Nachreichen erst beim nächsten Prompt). 0.2.1 liegt
+  noch nicht auf npm, das SDK kommt bis dahin aus `vendor/`; ruler wird erst
+  veröffentlicht, wenn 0.2.1 auf npm liegt.
 - **Auf Bun geklärt (Messung 8, `claude -p`, Linux).** Hook-Zeiten über Wrapper und
   `run-ready` 19–24 ms, der Vorfilter ohne `pending` 0,9 ms; Markierung und zweites
   Ereignis halten; die stderr-Zeilen von `run-ready` ohne Slot und von `silent` erscheinen

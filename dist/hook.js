@@ -1181,8 +1181,7 @@ function dispatch(payload, options) {
     sessionId,
     env: options.env,
     clock: options.clock ?? systemClock,
-    grace: options.grace ?? GRACE,
-    held: options.held ?? new Set
+    grace: options.grace ?? GRACE
   });
 }
 function stamp(clock) {
@@ -1229,12 +1228,6 @@ function check(c) {
     return NONE;
   if (state === 0) {
     setPending(c.data, c.sessionId, 1);
-    return NONE;
-  }
-  if (c.held.has(c.event)) {
-    const files = missingFiles(c, 0);
-    if (!(files.length && build(files)))
-      clearPending(c.data, c.sessionId);
     return NONE;
   }
   const files = missingFiles(c, c.grace);
@@ -1297,16 +1290,13 @@ var MAX_INPUT_BYTES = {
 function maxInputBytes(event) {
   return event !== undefined && Object.hasOwn(MAX_INPUT_BYTES, event) ? MAX_INPUT_BYTES[event] : DEFAULT_MAX_INPUT_BYTES;
 }
-var UNDELIVERABLE = new Set(["PostToolBatch"]);
+var PLACEMENT = { UserPromptSubmit: "prompt-input", PostToolBatch: "tool-batch-result" };
 function effectOf(output) {
   switch (output.kind) {
     case "additional-context":
-      if (output.event === "UserPromptSubmit") {
-        return { kind: "add-context", text: output.context, audience: "model", placement: "prompt-input" };
-      }
-      return { kind: "no-decision" };
+      return { kind: "add-context", text: output.context, audience: "model", placement: PLACEMENT[output.event] };
     case "compaction-instructions":
-      return { kind: "no-decision" };
+      return { kind: "compaction-instructions", text: output.text };
     default:
       return { kind: "no-decision" };
   }
@@ -1317,7 +1307,7 @@ function options(argv, extra = {}) {
     return null;
   return {
     codec: claudeCode,
-    handler: ({ invocation, env }) => effectOf(handle(invocation.native.input, { env, ...event === undefined ? {} : { event }, held: UNDELIVERABLE, ...extra })),
+    handler: ({ invocation, env }) => effectOf(handle(invocation.native.input, { env, ...event === undefined ? {} : { event }, ...extra })),
     onFailure: "silent",
     maxInputBytes: maxInputBytes(event)
   };

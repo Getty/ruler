@@ -3,17 +3,17 @@
 // process. What the Python hook printed for the same sessions was checked by
 // the parity run until k10 removed it (399 of 399 outputs equal).
 //
-// WAITS-0.2.1 (N1) (N2): agent-bun-runtime 0.2.0 encodes only no-decision on
-// PreCompact and PostToolBatch, so the entry says nothing there; the tests below
-// pin what it does meanwhile, and what the handlers would print.
+// PreCompact goes out as compaction-instructions (plain text and one LF),
+// PostToolBatch as add-context at tool-batch-result: the entry prints what the
+// handlers say, byte for byte (testlib's stdoutOf), for every recorded session.
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { DEFAULT_MAX_INPUT_BYTES, main } from "@getty/agent-bun-runtime";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { MAX_INPUT_BYTES, maxInputBytes, options } from "./entry.js";
-import { handle } from "./handlers.js";
+import * as compact from "./compact.js";
+import { MAX_INPUT_BYTES, effectOf, maxInputBytes, options } from "./entry.js";
 import * as log from "./log.js";
-import { ROOT, cleanup, compactionProbe, fakeClock, payloads, stdoutOf, tempDir, tree, type Payload } from "./testlib.js";
+import { ROOT, cleanup, compactionProbe, fakeClock, payloads, replay, tempDir, tree, type Payload } from "./testlib.js";
 
 afterAll(cleanup);
 
@@ -108,65 +108,97 @@ describe("options from argv", () => {
   });
 });
 
+/** What the handlers alone print for the sequence, on a data directory of their own. */
+function printed(sequence: Payload[]): [string, string][] {
+  return replay(sequence, join(root, "twin"), home, 0);
+}
+
 describe("recorded sessions through the entry", () => {
-  test("forced gap: only UserPromptSubmit attaches", async () => {
-    const attached: string[] = [];
-    for (const payload of gap(payloads("manual-compact", work))) {
-      const got = await entry(payload);
-      expect([got.code, got.stderr]).toEqual([0, []]);
-      if (got.stdout) attached.push(payload["hook_event_name"] as string);
+  const sessions = ["startup", "manual-compact", "auto-compact", "resume-manual-compact"];
+
+  test.each([
+    ...sessions.map((name) => [name, (all: Payload[]) => all] as const),
+    ...sessions.filter((name) => name !== "startup").map((name) => [name + ", forced gap", gap] as const),
+  ])("%s: the entry prints what the handlers say, byte for byte", async (label, cut) => {
+    const sequence = cut(payloads(label.split(",")[0]!, work));
+    const got: [string, string][] = [];
+    for (const payload of sequence) {
+      const run = await entry(payload);
+      expect([run.code, run.stderr]).toEqual([0, []]);
+      if (run.stdout) got.push([payload["hook_event_name"] as string, run.stdout]);
     }
-    expect(attached).toEqual(["UserPromptSubmit"]);
+    expect(got).toEqual(printed(sequence));
   });
 
-  test("PreCompact: logs and says nothing; the handlers still build the block", async () => {
+  test("PreCompact: logs and writes the block as plain text and one LF", async () => {
     const recorded = payloads("auto-compact", work);
     const before = until(recorded, "PreCompact");
-    const pre = recorded[before.length]!;
     for (const payload of before) await entry(payload);
-    const got = await entry(pre);
-    expect([got.code, got.stdout, got.stderr]).toEqual([0, "", []]); // WAITS-0.2.1 (N1)
+    const got = await entry(recorded[before.length]!);
+    expect([got.code, got.stderr]).toEqual([0, []]);
     expect(log.read(data, AUTO).at(-1)).toMatchObject({ event: "precompact", trigger: "auto" });
-    // What the codec will write from 0.2.1 on, from the log the entry left.
-    const block = stdoutOf(handle(pre, { env: { CLAUDE_PLUGIN_DATA: data, HOME: home } }));
-    expect(block).toStartWith("<!-- ruler -->");
-    expect(block).toContain("- " + join(work, "probe", "CLAUDE.md") + "\n");
+    expect(got.stdout).toStartWith(compact.OPEN + "\n");
+    expect(got.stdout).toEndWith("\n" + compact.CLOSE + "\n");
+    expect(got.stdout).toContain("- " + join(work, "probe", "CLAUDE.md") + "\n");
+    expect(got.stdout).toBe(printed([...before, recorded[before.length]!]).at(-1)![1]);
   });
 
-  test("forced gap: PostToolBatch says nothing and keeps the marker, the next prompt attaches", async () => {
+  test("forced gap: the second PostToolBatch attaches and clears the marker, the next prompt says nothing", async () => {
     const recorded = payloads("auto-compact", work);
     const sequence = until(gap(recorded), "SessionEnd");
-    const prompt = recorded.find((p) => p["hook_event_name"] === "UserPromptSubmit")!;
+    const attached: [string, string][] = [];
     for (const payload of sequence) {
       const got = await entry(payload);
       expect([got.code, got.stderr]).toEqual([0, []]);
-      if (payload["hook_event_name"] !== "UserPromptSubmit") expect(got.stdout).toBe("");
+      const event = payload["hook_event_name"] as string;
+      if (got.stdout && event !== "PreCompact") attached.push([event, got.stdout]);
     }
-    expect(log.getPending(data, AUTO)).toBe(1);
-    // The handlers alone, unheld, would attach on that PostToolBatch (N2).
-    const wouldBe = JSON.parse(
-      stdoutOf(handle(sequence.at(-1)!, { env: { CLAUDE_PLUGIN_DATA: data, HOME: home }, grace: 0 })),
-    ) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } };
-    expect(wouldBe.hookSpecificOutput.hookEventName).toBe("PostToolBatch");
-    const context = wouldBe.hookSpecificOutput.additionalContext;
-    expect(context).toContain("CORE-ROOT-ALPHA");
-    // That unheld check used up the marker; put back the state the entry left.
-    log.setPending(data, AUTO, 1);
+    expect(attached.map(([event]) => event)).toEqual(["PostToolBatch"]);
+    expect(sequence.at(-1)!["hook_event_name"]).toBe("PostToolBatch");
+    const text = attached[0]![1];
+    expect(text).toStartWith('{"hookSpecificOutput":{"hookEventName":"PostToolBatch","additionalContext":"');
+    expect(text).toEndWith('"}}\n');
+    const context = (JSON.parse(text) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext;
+    for (const marker of ["CORE-ROOT-ALPHA", "CORE-IMPORT-BRAVO", "CORE-RULE-CHARLIE"]) expect(context).toContain(marker);
+    expect(log.getPending(data, AUTO)).toBeNull();
 
+    const prompt = recorded.find((p) => p["hook_event_name"] === "UserPromptSubmit")!;
     const got = await entry(prompt);
-    expect([got.code, got.stderr]).toEqual([0, []]);
-    expect(JSON.parse(got.stdout)).toEqual({
-      hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: context },
-    });
+    expect([got.code, got.stdout, got.stderr]).toEqual([0, "", []]);
+  });
+
+  test("PostToolBatch with nothing missing clears the marker, nothing but the block is printed", async () => {
+    for (const payload of until(payloads("auto-compact", work), "SessionEnd")) {
+      const got = await entry(payload);
+      expect([got.code, got.stderr]).toEqual([0, []]);
+      if (payload["hook_event_name"] !== "PreCompact") expect(got.stdout).toBe("");
+    }
     expect(log.getPending(data, AUTO)).toBeNull();
   });
 
-  test("PostToolBatch with nothing missing clears the marker, nothing is printed", async () => {
-    for (const payload of until(payloads("auto-compact", work), "SessionEnd")) {
-      const got = await entry(payload);
-      expect([got.code, got.stdout, got.stderr]).toEqual([0, "", []]);
-    }
-    expect(log.getPending(data, AUTO)).toBeNull();
+  // The handlers never build such a text (compact.output is empty or starts with
+  // the ruler marker); if one did, the codec refuses it and "silent" keeps it quiet.
+  test.each([
+    ["empty", "", "HOOK_EFFECT_INVALID"],
+    ["blank", " \n\t", "HOOK_EFFECT_UNSUPPORTED"],
+    ["starting with {", '{"a": 1}', "HOOK_EFFECT_UNSUPPORTED"],
+    ["starting with { after blanks", "\n  {not json", "HOOK_EFFECT_UNSUPPORTED"],
+  ])("a compaction text the codec refuses (%s): exit 0, no stdout, one stderr line", async (_, text, code) => {
+    const pre = payloads("auto-compact", work).find((p) => p["hook_event_name"] === "PreCompact")!;
+    let stdout = "";
+    const stderr: string[] = [];
+    const exit = await main({
+      ...options(["claude-code", "PreCompact"])!,
+      handler: () => effectOf({ kind: "compaction-instructions", text }),
+      stdin: new Response(JSON.stringify(pre)).body!,
+      stdout: (bytes) => void (stdout = new TextDecoder().decode(bytes)),
+      stderr: (line) => void stderr.push(line),
+      env: { CLAUDE_PLUGIN_DATA: data, HOME: home },
+      cwd: root,
+    });
+    expect([exit, stdout]).toEqual([0, ""]);
+    expect(stderr).toHaveLength(1);
+    expect(stderr[0]).toStartWith(`agent-bun-runtime: ${code}: `);
   });
 });
 
@@ -217,19 +249,24 @@ describe("dist/hook.js on Bun", () => {
     expect(log.getPending(data, AUTO)).toBeNull();
   });
 
-  test("PreCompact: logs, exit 0, no stdout", () => {
-    const pre = payloads("auto-compact", work).find((p) => p["hook_event_name"] === "PreCompact")!;
+  test("PreCompact: logs and prints the block, plain text and one LF", async () => {
+    const recorded = payloads("auto-compact", work);
+    const before = until(recorded, "PreCompact");
+    const pre = recorded[before.length]!;
+    for (const payload of before) await entry(payload);
     const run = spawn(["claude-code", "PreCompact"], bytes(JSON.stringify(pre)), env());
-    expect([run.code, run.stdout, run.stderr]).toEqual([0, "", ""]); // WAITS-0.2.1 (N1)
-    expect(log.read(data, AUTO).map((e) => e["event"])).toEqual(["precompact"]);
+    expect([run.code, run.stderr]).toEqual([0, ""]);
+    expect(run.stdout).toStartWith(compact.OPEN + "\n");
+    expect(run.stdout).toBe(printed([...before, pre]).at(-1)![1]);
+    expect(log.read(data, AUTO).at(-1)).toMatchObject({ event: "precompact", trigger: "auto" });
   });
 
-  test("UserPromptSubmit with the marker set and an empty log attaches the core from disk", () => {
-    const prompt = payloads("auto-compact", work).find((p) => p["hook_event_name"] === "UserPromptSubmit")!;
+  test.each(["UserPromptSubmit", "PostToolBatch"])("%s with the marker set and an empty log attaches the core from disk", (event) => {
+    const payload = payloads("auto-compact", work).find((p) => p["hook_event_name"] === event)!;
     log.setPending(data, AUTO, 1);
-    const run = spawn(["claude-code", "UserPromptSubmit"], bytes(JSON.stringify(prompt)), env());
+    const run = spawn(["claude-code", event], bytes(JSON.stringify(payload)), env());
     expect([run.code, run.stderr]).toEqual([0, ""]);
-    expect(run.stdout).toStartWith('{"hookSpecificOutput"');
+    expect(run.stdout).toStartWith(`{"hookSpecificOutput":{"hookEventName":"${event}","additionalContext":"`);
     expect(run.stdout.endsWith("\n")).toBe(true);
     const context = (JSON.parse(run.stdout) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext;
     for (const marker of ["CORE-ROOT-ALPHA", "CORE-IMPORT-BRAVO", "CORE-RULE-CHARLIE"]) expect(context).toContain(marker);

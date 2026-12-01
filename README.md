@@ -113,9 +113,9 @@ and reports a failed download with exit code 1.
 - ruler knows what Claude Code reports through `InstructionsLoaded`. A file that
   is reported as reloaded but is not in the context goes unnoticed.
 - That a `PreCompact` hook can add to the instructions for the summary is
-  observed behaviour of Claude Code 2.1.284, not documented. Should it stop
-  working, the summary may copy instruction files again; the check after the
-  compaction does not depend on it.
+  documented behaviour of Claude Code (hooks reference, as of 2.1.332). Should
+  it stop working, the summary may copy instruction files again; the check after
+  the compaction does not depend on it.
 - After a compaction you see ruler's list of files in the message that reports
   the compaction. Claude Code shows the output of every `PreCompact` hook there.
 - Measured with `claude -p` and, for `/compact`, in an interactive session. The two

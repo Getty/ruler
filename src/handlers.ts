@@ -44,11 +44,6 @@ export interface Options {
   event?: string;
   clock?: Clock;
   grace?: number;
-  /**
-   * Events whose additional-context the caller cannot deliver: a check there that
-   * would attach says nothing and keeps the marker for the next check.
-   */
-  held?: ReadonlySet<string>;
 }
 
 const NONE: Output = { kind: "none" };
@@ -63,7 +58,6 @@ interface Context {
   env: Record<string, string | undefined>;
   clock: Clock;
   grace: number;
-  held: ReadonlySet<string>;
 }
 
 export function handle(payload: unknown, options: Options): Output {
@@ -94,7 +88,6 @@ function dispatch(payload: unknown, options: Options): Output {
     env: options.env,
     clock: options.clock ?? systemClock,
     grace: options.grace ?? GRACE,
-    held: options.held ?? new Set(),
   });
 }
 
@@ -145,13 +138,6 @@ function check(c: Context): Output {
     // compaction has returned (measured for both events), so the first one only
     // moves the marker.
     log.setPending(c.data, c.sessionId, 1);
-    return NONE;
-  }
-  if (c.held.has(c.event)) {
-    // Nothing said here: the marker stays unless there is nothing to attach. Only
-    // that is decided, so one read without the grace wait.
-    const files = missingFiles(c, 0);
-    if (!(files.length && restore.build(files))) log.clearPending(c.data, c.sessionId);
     return NONE;
   }
   const files = missingFiles(c, c.grace);

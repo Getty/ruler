@@ -51,8 +51,13 @@ Was ein `PreCompact`-Hook bei `exit 0` auf **stdout** schreibt, hängt Claude Co
 Anweisungen für die Zusammenfassung an — hinter das, was der User an `/compact` übergeben
 hat, getrennt durch eine Leerzeile; bei `manual` wie bei `auto` (Messung 4). Ein
 `/compact focus on X` bleibt also ohne Zutun erhalten, ruler sieht und ersetzt es nicht.
-**Dieses Verhalten ist gemessen, aber nicht dokumentiert**: die Doku nennt für
-`PreCompact` nur das Blockieren. Fällt es weg, bleibt rulers Block wirkungslos und
+**Dieses Verhalten ist dokumentiert**: hooks.md auf code.claude.com/docs, abgerufen
+2026-11-30 (Stand Claude Code 2.1.332), nennt stdout bei `exit 0` als Anweisungen für die
+Zusammenfassung; bis dahin war es nur gemessen (Messung 4). Reihenfolge und Leerzeile
+sind nicht aus der Doku belegt: sie sind gemessen (Messung 4) und am Quelltext von
+Claude Code 2.1.332 geprüft
+(`.claude/skills/getty-bun-integration/references/claude-code.md`, *PreCompact*), dort
+aber nicht in einem eigenen Lauf ausgeführt. Fällt es weg, bleibt rulers Block wirkungslos und
 Baustein 3 arbeitet unverändert weiter. (Ein Ausgabefeld `newCustomInstructions` gibt es
 nicht; so heißt die Sammelvariable im Programm.)
 
@@ -211,25 +216,39 @@ Layout*) mit dem Codec `claude-code` und `onFailure: "silent"`.
 jedes andere Event die Vorgabe des SDK (1 MiB). `CLAUDE_PLUGIN_DATA` und `HOME` liest der
 Handler aus `context.env`.
 
-**Nutzt den Codec von 0.2.1 noch nicht** (Marke `WAITS-0.2.1` im Code). Der Codec in 0.2.0
-kodierte auf `PreCompact` und `PostToolBatch` nur `no-decision`. Der von 0.2.1 kodiert dort
-`compaction-instructions` und `add-context` und ist im Bundle, aber der Entry antwortet
-auf beiden Events weiter mit `no-decision`, bis k18 das umstellt:
+**Ausgabe über den Codec von 0.2.1** (k18). Der Handler sagt, was der Hook auszugeben
+hat; der Entry macht daraus einen Effekt des SDK, der Codec schreibt stdout:
 
-- `UserPromptSubmit` (`additionalContext`) geht über den Codec, mit derselben JSON-Form
-  wie bei Python; bis k10 gegen `lib/ruler` als Orakel geprüft, geparst gleich.
-- `PreCompact` (N1): Der Hook schreibt die `precompact`-Zeile ins Log wie bisher, aber
-  keinen Block. Der Block, den der Handler berechnet, war im Paritätslauf der von Python.
-- `PostToolBatch` (N2): Das Setzen der Markierung von `0` auf `1` bleibt. Bei `1`
-  liest der Hook das Log einmal, **ohne die Wartezeit** von 1 s: Er entscheidet nur noch,
-  ob die Markierung bleibt. Fehlt nichts, entfernt er die Markierung. Fehlt etwas,
-  schreibt er nichts und **lässt die Markierung stehen**. Dann reicht der nächste
-  `UserPromptSubmit` den Kern nach, statt dass er ganz verloren geht. Der Preis bis k18:
-  nach einer Auto-Compaction mitten im Turn mit Fehlbestand fehlt der Kern bis zum nächsten
-  Prompt. Bis dahin liest jeder weitere `PostToolBatch` das Log erneut, ohne zu warten;
-  kommen die neu geladenen Dateien erst nach diesem einen Lesen, bleibt die Markierung bis
-  zum nächsten `PostToolBatch` oder Prompt stehen. Ohne `held` berechnet der Handler weiter
-  genau die Ausgabe von Python, mit Wartezeit.
+- `PreCompact` (N1): Effekt `compaction-instructions`. Der Codec schreibt den Block als
+  Klartext mit einem LF, kein JSON, wie Python ihn schrieb. Er lehnt drei Texte ab: den
+  leeren String mit `HOOK_EFFECT_INVALID` (ein Effekt braucht nicht-leeren Text), und mit
+  `HOOK_EFFECT_UNSUPPORTED` einen Text, der nach `trim()` leer ist oder mit `{` beginnt.
+  Grund für das Letzte: Claude Code kann stdout, das mit `{` beginnt, als Hook-JSON lesen
+  (hooks.md auf code.claude.com/docs, abgerufen 2026-11-30; ausgeführt mit Claude Code
+  2.1.332, `-p`, Linux x64, 2026-11-30: ein gültiges JSON-Objekt landete wörtlich in den
+  Anweisungen, Text in Klammern, der nicht parst, ließ den Hook scheitern). rulers Block
+  beginnt immer mit `<!-- ruler -->`, und ohne Kern gibt der Handler nichts aus; der Entry
+  filtert deshalb nicht selbst. Käme doch ein solcher Text, endet der Hook wie jeder
+  Fehler (unten): `exit 0`, kein stdout, eine stderr-Zeile; die `precompact`-Zeile steht
+  dann schon im Log. Claude Code kürzt `PreCompact`-Text bei 10.000 Zeichen (hooks.md,
+  abgerufen 2026-11-30, Stand Claude Code 2.1.332; nur dokumentiert, weder im Programm
+  nachgelesen noch ausgeführt); diese Grenze prüft der Codec nicht. Beide Belege stammen
+  aus agent-bun-runtime (Skill `getty-bun-integration`, `references/claude-code.md`), nicht
+  aus einer Messung von ruler.
+- `UserPromptSubmit` und `PostToolBatch` (N2): Effekt `add-context` mit Placement
+  `prompt-input` bzw. `tool-batch-result`. Der Codec schreibt
+  `{"hookSpecificOutput":{"hookEventName":…,"additionalContext":…}}` mit einem LF; geparst
+  ist das die JSON-Form von Python (für `UserPromptSubmit` bis k10 gegen `lib/ruler` als
+  Orakel geprüft). `PostToolBatch` prüft damit wieder wie `UserPromptSubmit`: mit
+  Wartezeit, die Markierung wird entfernt, ein Fehlbestand sofort nachgereicht. Die
+  Zwischenlösung bis k18 (Option `held`: nichts schreiben, Markierung stehen lassen, der
+  nächste Prompt reicht nach) ist entfernt.
+- Alles andere: `no-decision`, leeres stdout.
+
+Geprüft mit `bun test` (`src/entry.test.ts`, `src/starter.test.ts`) auf Linux mit Bun
+1.4.5: Für jede aufgezeichnete Session, auch mit erzwungenem Fehlbestand, schreibt der
+Entry byteweise, was der Handler ausgibt. In einer echten Session ist der Entry mit diesen
+beiden Ausgaben noch nicht gelaufen; die Messung steht aus (k19).
 
 **Fehler.** Leeres, kaputtes oder zu großes stdin und ein Handler, der wirft, enden mit
 `exit 0` ohne stdout. Das SDK schreibt dann eine Zeile `agent-bun-runtime: <CODE>: …` auf
