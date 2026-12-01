@@ -62,7 +62,7 @@ muss, macht sie zu Kern (Doku-Empfehlung: `paths:` entfernen).
 |---|---|
 | dieses Dokument | Problem, Umfang, Layout, Erfolgskriterium, offene Punkte |
 | [design/mechanism.md](design/mechanism.md) | die vier Bausteine, Fehlerverhalten — was ruler tut und warum |
-| [design/measurements.md](design/measurements.md) | Messungen 1–8, Stufen, Abnahmen — womit wir es wissen |
+| [design/measurements.md](design/measurements.md) | Messungen 1–9, Stufen, Abnahmen — womit wir es wissen |
 
 ## Sprache und Layout
 
@@ -120,17 +120,25 @@ enthält keine Kopie ihres Inhalts.
   Anweisungen für die Zusammenfassung. Bis dahin war das Verhalten nur gemessen (Messung 4).
 - **SDK 0.2.1.** Der TS-Entry schreibt seit k18 den `PreCompact`-Block (N1) und
   `additionalContext` auf `PostToolBatch` (N2) über den Codec von agent-bun-runtime 0.2.1
-  (mechanism, *TS-Entry*); geprüft mit `bun test` gegen die aufgezeichneten Sessions, noch
-  nicht in einer echten Session: Die Messung dazu steht aus (k19). Messung 8 beschreibt den
-  Zwischenstand davor (kein Block, Nachreichen erst beim nächsten Prompt). 0.2.1 liegt
-  noch nicht auf npm, das SDK kommt bis dahin aus `vendor/`; ruler wird erst
-  veröffentlicht, wenn 0.2.1 auf npm liegt.
+  (mechanism, *TS-Entry*); geprüft mit `bun test` gegen die aufgezeichneten Sessions und
+  in echten Sessions gemessen (Messung 9, k19: 2026-12-01, Claude Code 2.1.333,
+  `claude -p`, Modell `claude-haiku-5-5`, Linux x64, SDK aus `vendor/`). Dort kam der
+  Block bei `/compact` an, und die Zusammenfassung enthielt keinen Marker des Kerns (eine
+  Zusammenfassung je Lauf, zwei Läufe); bei erzwungenem Fehlbestand reichte
+  `PostToolBatch` nach dem Tool-Batch im selben Turn nach, genau einmal, im gesunden Lauf
+  nichts. Die Gegenprobe ohne Block ist Messung 8 (0.2.0: alle Marker in der
+  Zusammenfassung, Nachreichen erst beim nächsten Prompt); unter 2.1.333 lief keine.
+  Nicht gemessen: interaktive Session, Auto-Compaction mitten im Turn, Windows. 0.2.1
+  liegt noch nicht auf npm, das SDK kommt bis dahin aus `vendor/`; ruler wird erst
+  veröffentlicht, wenn 0.2.1 auf npm liegt und ein Lauf unter Windows vorliegt
+  (*Windows ungeprüft*).
 - **Auf Bun geklärt (Messung 8, `claude -p`, Linux).** Hook-Zeiten über Wrapper und
   `run-ready` 19–24 ms, der Vorfilter ohne `pending` 0,9 ms; Markierung und zweites
   Ereignis halten; die stderr-Zeilen von `run-ready` ohne Slot und von `silent` erscheinen
   nicht in der Ausgabe von `claude -p`; eine Compaction vor dem ersten `ensure` bleibt
   folgenlos (ruler untätig); ohne `SessionEnd` wächst das Log beim `--resume` nur um die
-  neuen Meldungen, `prune` räumt auf. Offen bleibt der interaktive Lauf auf Bun.
+  neuen Meldungen, `prune` räumt auf. Block und Nachreichen über 0.2.1: Messung 9 (oben,
+  *SDK 0.2.1*). Offen bleibt der interaktive Lauf auf Bun.
 - **Windows ungeprüft.** Auf Windows startet Claude Code `hooks/ruler.exe` und
   `hooks/getty-bun.exe` (winlaunch, k11: `powershell -File …\getty-bun.ps1`, für ruler
   mit `exitcode 0`); nichts davon lief bisher auf Windows, die CI ist nur Ubuntu. Dazu der

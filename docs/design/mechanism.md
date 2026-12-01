@@ -247,8 +247,16 @@ hat; der Entry macht daraus einen Effekt des SDK, der Codec schreibt stdout:
 
 Geprüft mit `bun test` (`src/entry.test.ts`, `src/starter.test.ts`) auf Linux mit Bun
 1.4.5: Für jede aufgezeichnete Session, auch mit erzwungenem Fehlbestand, schreibt der
-Entry byteweise, was der Handler ausgibt. In einer echten Session ist der Entry mit diesen
-beiden Ausgaben noch nicht gelaufen; die Messung steht aus (k19).
+Entry byteweise, was der Handler ausgibt. In echten Sessions gemessen mit Messung 9 (k19:
+2026-12-01, Claude Code 2.1.333, `claude -p`, Modell `claude-haiku-5-5`, Linux x64, je ein
+gesunder Lauf und einer mit erzwungenem Fehlbestand): Claude Code nahm den
+`PreCompact`-Block bei `/compact` an, und die Zusammenfassung enthielt keinen Marker des
+Kerns; `PostToolBatch` reichte beim Fehlbestand nach dem Tool-Batch im selben Turn nach,
+genau einmal, und gab im gesunden Lauf nichts aus; alle Hooks endeten mit Exit 0. Dass
+der Block wirkt, zeigt nur der Vergleich mit Messung 8 (0.2.0, ohne Block); ohne Block
+lief unter 2.1.333 nichts. Nicht gemessen: interaktive Session, Auto-Compaction mitten im
+Turn, Windows; die Payloads beider Events wurden nicht mitgeschrieben (kein neues
+Fixture).
 
 **Fehler.** Leeres, kaputtes oder zu großes stdin und ein Handler, der wirft, enden mit
 `exit 0` ohne stdout. Das SDK schreibt dann eine Zeile `agent-bun-runtime: <CODE>: …` auf

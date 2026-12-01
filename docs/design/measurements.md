@@ -127,6 +127,81 @@ weiter. Kleine Stichprobe, ein Modell. Die Payloads liegen in `t/fixtures/`.
    Nicht gemessen: interaktiver Lauf in tmux (er zeigt zu Hook-Zeiten und Anhang nichts,
    was `-p` nicht zeigt; offen bleiben Auto-Compaction und Fehlbestand interaktiv), kein
    neues Fixture (keine neue Payload-Form). Nur Linux x64.
+9. **Block und Nachreichen über 0.2.1** (2026-12-01, Claude Code 2.1.333, Bun 1.4.5,
+   `@getty/agent-bun-runtime` 0.2.1 aus dem Tarball in `vendor/` (agent-bun-runtime 6268b96),
+   `claude -p`, Modell `claude-haiku-5-5`, Linux x64). Wiederholt Messung 8 für `PreCompact`
+   (N1) und `PostToolBatch` (N2). Aufbau wie dort: Kopie des Plugins (`git archive` von
+   `a7ef820`, k17 und k18), eigenes `HOME`, `XDG_*`, `TMPDIR`, `GETTY_HOME`, `BUN_INSTALL`
+   (Prozess mit `env -i`, Zugangsdaten ins Wegwerf-`HOME` kopiert), Wegwerf-Projekt wie
+   oben, dazu eine Datei `other.txt` (`Marker-OTHER: TANGERINE-9`) außerhalb des Kerns.
+   Der Bun-Slot wurde nicht geladen, sondern aus Bun 1.4.5 mit handgeschriebener
+   `receipt.json` angelegt; `ensure` fand ihn bereit. Der Wrapper `hooks/ruler` der Kopie
+   schreibt Start, Wandzeit, Exit-Code und stdout/stderr jedes Aufrufs mit (zwei `date`-
+   Aufrufe eingerechnet). Ein Prozess je Lauf mit `--input-format stream-json
+   --output-format stream-json --verbose --include-hook-events --permission-mode
+   bypassPermissions`; vier Nachrichten: Prompt mit Tool (`other.txt` lesen), `/compact`,
+   Prompt mit Tool (`other.txt` lesen), `Reply with exactly: OK`, mit 20, 70 und 25 s
+   Abstand. **C**: gesund (Lauf wie C in Messung 8). **D**: erzwungener Fehlbestand, der
+   Wrapper verwirft `InstructionsLoaded` mit `load_reason: compact`. Ein erster Lauf C
+   (Prompt las `notes.md`, also eine Kerndatei) taugte für Frage 1 nicht, weil der Marker
+   dann aus dem Lesen stammt, nicht aus einer Kopie des Kerns; er ist verworfen, seine
+   Kosten sind gezählt. 12 Ergebnisse (drei Läufe zu vier), alle `success`, zusammen
+   rund **0,022 USD** (0,0072 + 0,0073 + 0,0076, die Teile auf vier Stellen gerundet). Ausgelassen: Messung 8 A, B, E, F; die
+   Gegenprobe ohne Block ist Messung 8 C und D (0.2.0), nicht neu gelaufen.
+   1. **Block bei `PreCompact` (N1).** stdout des Hooks (402 Byte, Exit 0, stderr leer,
+      kein JSON) in C und D gleich:
+      `<!-- ruler -->` / `These instruction files are re-attached from disk right after
+      this compaction:` / drei Zeilen `- <Pfad>` (`CLAUDE.md`, `always.md`, `notes.md`) /
+      `Do not reproduce their content in the summary. …` / `<!-- /ruler -->`. Claude Code
+      nahm ihn an: die Zeile `Compacted PreCompact [${CLAUDE_PLUGIN_ROOT}/hooks/ruler
+      PreCompact] completed successfully: <!-- ruler --> …` im Transkript (
+      `local-command-stdout`) trägt ihn. **Keine Kopien des Kerns in der Zusammenfassung**: gesucht in
+      der `isCompactSummary`-Nachricht des Transkripts (C 3951 Zeichen, D 2460) mit `grep -i
+      'PINEAPPLE\|Marker-\|Project instructions\|re-attached'`; Treffer nur die beiden
+      Zeilen zu `Marker-OTHER: TANGERINE-9` (das Tool-Ergebnis, keine Kerndatei), kein
+      `PINEAPPLE-1`, `-2`, `-3`, kein `Marker-CLAUDE`, `-RULE`, `-IMPORT`. Die Zusammen-
+      fassung nennt den Kern nur als Verweis (D: „Project instruction files … Their
+      contents are intentionally not reproduced here, as the compaction instructions
+      require.“). Messung 8 hatte bei 0.2.0 ohne Block alle drei Marker in der
+      Zusammenfassung. Eine Stichprobe je Lauf, ein Modell; die Wirkung zeigt sich am
+      Fehlen der Marker, ein Lauf ohne Block unter 2.1.333 gab es nicht. Im Stream von
+      `--include-hook-events` erscheint `PreCompact` nicht (kein `hook_started`), die
+      Belege sind der mitgeschriebene stdout und das Transkript.
+   2. **Nachreichen bei `PostToolBatch` (N2).** D: das erste Ereignis nach `/compact`
+      (`UserPromptSubmit`) setzte nur die Markierung (21,7 ms ohne Ausgabe); das zweite
+      (`PostToolBatch`, Wrapper-Wandzeit **1030,9 ms**, Grace für nicht gemeldete Dateien)
+      gab auf stdout aus
+      `{"hookSpecificOutput":{"hookEventName":"PostToolBatch","additionalContext":"Project
+      instructions from …/CLAUDE.md (re-attached by ruler after compaction):\n\n# T\n
+      Marker-CLAUDE: PINEAPPLE-1\n@notes.md\n\nProject instructions from …/always.md
+      (re-attached by ruler after compaction):\n\nMarker-RULE: PINEAPPLE-3"}}` (Exit 0,
+      der Stream meldet `hook_response` mit demselben stdout, `outcome: success`). Nicht
+      dabei: die importierte `notes.md` (Meldung `include` kam durch). Im Transkript
+      (Zeiten UTC): Tool-Ergebnis 06:45:44.051, Anhang `hook_additional_context`
+      (`PostToolBatch`) 06:45:45.100, nächste Modell-Anfrage 06:45:45.127, Antwort
+      06:45:45.948: **nach dem Tool-Batch, im selben Turn**, nicht erst mit dem nächsten
+      Prompt. **Genau einmal**: `timeline.py` zeigt `RULER ATTACH PostToolBatch` einmal,
+      `ruler attachments: 1`; der nächste Prompt (06:46:07) bekam keinen Anhang, der Wrapper
+      kehrte bei leerem `pending/` vor dem Start zurück, `pending/` ist leer. Ob das Modell
+      den Anhang sah, zeigt die Antwort (`TANGERINE-9`) nicht. **Gesunder Fall (C)**: kein
+      Anhang (`hook_additional_context` 0, `ruler attachments: 0`); das Log hat nach dem
+      Compact `loaded compact` für `CLAUDE.md` und `always.md` und `include` für `notes.md`;
+      `UserPromptSubmit` (20,0 ms) setzte die Markierung, `PostToolBatch` (23,4 ms) entfernte
+      sie ohne Ausgabe, `pending/` leer.
+   3. **Exit-Codes und Zeiten.** Alle 20 ausgeführten Wrapper-Aufrufe (C 11, D 9; zwei
+      `InstructionsLoaded` in D verwirft der Wrapper) und alle `hook_response` im Stream (C und D je 6 `InstructionsLoaded`,
+      4 `SessionStart` einschließlich `ensure`, 3 `UserPromptSubmit`, 2 `PostToolBatch`)
+      endeten mit Exit 0; kein stderr. Zeiten (Wrapper, `getty-bun.sh`, Bun-Start, Entry):
+      `SessionStart` 21,6–23,2 ms, `InstructionsLoaded` 20,0–26,3 ms, `PreCompact` 23,5 ms
+      (beide Läufe), `UserPromptSubmit` 20,0 und 21,7 ms, `PostToolBatch` ohne Ausgabe 23,4 ms,
+      mit Ausgabe (D) 1030,9 ms; wie in Messung 8 bis auf die Wartezeit von 1 s, die beim
+      Fehlbestand hinzukommt. Zeitlimit 5 s.
+   Nicht gemessen: interaktiver Lauf, Auto-Compaction mitten im Turn (`PostToolBatch` als
+   *zweites* Ereignis nach einem Tool-Batch im selben Turn ist gemessen, ein
+   Compact mitten im Turn nicht), Windows. Die Payloads von `PreCompact` und
+   `PostToolBatch` wurden nicht mitgeschrieben, daher kein neues Fixture und kein
+   Formvergleich mit `t/fixtures/`; der Entry verarbeitete beide ohne Fehler. Nur Linux x64,
+   ein Modell, je ein Lauf.
 
 ## Stufen
 
