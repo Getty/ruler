@@ -1,0 +1,27 @@
+---
+claimed_at: 2026-12-01T06:24:48Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-12-01T06:24:48Z
+created: 2026-12-01T06:18:26Z
+id: 17
+priority: high
+started: 2026-12-01T06:19:03Z
+status: done
+tags:
+- sdk
+title: Depend on the raw agent-bun-runtime 0.2.1 tarball
+updated: 2026-12-01T06:24:51Z
+---
+
+agent-bun-runtime 0.2.1 is not on npm yet. Interim: the tarball built from next-0.2.1 = 6268b96 is vendored as vendor/getty-agent-bun-runtime-0.2.1.tgz (sha256 ee1e7b5d…), package.json and bun.lock point at it, dist/ is rebuilt, the skilletor source agent-bun-runtime moves from v0.2.0 to the 0.2.1 commit. One commit of its own; its message says it is replaced after the npm release by @getty/agent-bun-runtime 0.2.1 exact and skilletor ref v0.2.1 (and vendor/ goes away). Steps: main (OWNERS, tarball, .claude/) -> ruler-worker (package.json, bun.lock, dist/, check-starters) -> ruler-reviewer -> ruler-release-manager.
+
+ruler-worker: package.json devDependency -> file:vendor/getty-agent-bun-runtime-0.2.1.tgz, bun.lock regenerated, dist/hook.js rebuilt (bundle changed), design.md and mechanism.md updated (interim tarball from 6268b96, replaced by npm 0.2.1 exact and ref v0.2.1). check-starters needed no change: the commit sha works as ref on raw.githubusercontent.com, template logic and schema keywords unchanged. bun install --frozen-lockfile from a clean node_modules && bun run check on linux-x64, Bun 1.4.5: typecheck ok, 162 pass 0 fail 0 skip, dist matches, check-starters 5 ok. Not committed. Open for k18: the WAITS-0.2.1 passages now describe a codec that is bundled but not yet used.
+
+ruler-reviewer: CHANGES NEEDED (minor, design text only). Check run by reviewer on linux-x64 only, Bun 1.4.5, clean node_modules, scratch HOME/caches: bun install --frozen-lockfile && bun run check -> exit 0; typecheck ok, 162 pass 0 fail 0 skip (10 files), check-dist ok, check-starters 5 ok at ref 6268b96. Windows paths not run. Tarball sha256 ee1e7b5d... matches; package.json/LICENSE/README identical to git archive 6268b96 and dist/ identical to a fresh tsc build of it; contains only package/; bun.lock sha512 matches. OWNERS: all paths covered. Finding 1: docs/design/mechanism.md:214-215 still gives 'Der Codec in 0.2.0 kodiert ... nur no-decision' as the reason PreCompact/PostToolBatch wait, and docs/design.md:87 and :119-121 say they wait for SDK 0.2.1, while design.md:71/:84 and mechanism.md:207 now say ruler is on 0.2.1. Needs one sentence: 0.2.1 is bundled, the entry deliberately still answers no-decision until k18 (src/entry.ts:27,41 comments can go with k18). Finding 2 (process): card says main placed the vendor/ tarball, but OWNERS maps vendor/ to ruler-worker. Files: package.json, bun.lock, dist/hook.js, docs/design.md, docs/design/mechanism.md, OWNERS, .claude/skilletor.json, vendor/getty-agent-bun-runtime-0.2.1.tgz.
+
+ruler-worker: reviewer finding 1 fixed, design text only (docs/design.md layout row src/hook.ts and Offen 'SDK 0.2.1'; docs/design/mechanism.md TS-Entry): the 0.2.1 codec encodes PreCompact text and PostToolBatch context and is bundled, the entry still answers no-decision there until k18; marker name WAITS-0.2.1 kept, 'Der Preis bis 0.2.1' -> 'bis k18'. No code, dist/ or measurements.md touched. bun install --frozen-lockfile && bun run check on linux-x64, Bun 1.4.5, scratch HOME/caches: exit 0, typecheck ok, 162 pass 0 fail 0 skip (10 files), dist matches, check-starters 5 ok. Windows paths not run. Not committed.
+
+ruler-reviewer, round 2: READY. Finding 1 resolved: docs/design.md:87, :119-123 and docs/design/mechanism.md:207, :214-218, :227 now say the 0.2.1 codec is bundled and the entry still answers no-decision on PreCompact/PostToolBatch until k18; true for this tree (src/entry.ts:27-43 returns no-decision; the tarball's dist/claude-code.js encodes compaction-instructions on PreCompact and add-context on PostToolBatch). Since round 1 only the two design files changed; package.json, bun.lock, dist/hook.js, OWNERS, .claude/skilletor.json unchanged; tarball sha256 ee1e7b5d... unchanged. Finding 2 (vendor/ placed by main) accepted by main as a deviation. Check run by reviewer on linux-x64 only, Bun 1.4.5, fresh node_modules, scratch HOME/caches: bun install --frozen-lockfile && bun run check -> exit 0; typecheck ok, 162 pass 0 fail (10 files), dist matches, check-starters 5 ok at ref 6268b96. Windows paths not run. Nits for k18: src/entry.ts:27,41 comments still say 'the 0.2.0 codec has no ...'; .claude/rules/mechanism.md:17-18 says block/context wait for 0.2.1 (now: k18). Not moved to done.
+
+Committed c6b41de (getty-bun), not pushed; no Changes entry, k18 carries it.
