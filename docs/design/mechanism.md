@@ -204,14 +204,17 @@ kostet jedes `PostToolBatch` und `UserPromptSubmit` einen Bun-Start: unter POSIX
 
 Der Wrapper startet `dist/hook.js`, gebaut aus `src/hook.ts`, über den Starter mit
 `claude-code <Event>` als Argumenten. Er ruft `main()` aus
-`@getty/agent-bun-runtime` 0.2.0 mit dem Codec `claude-code` und `onFailure: "silent"`.
+`@getty/agent-bun-runtime` 0.2.1 (bis zum npm-Release aus `vendor/`, design, *Sprache und
+Layout*) mit dem Codec `claude-code` und `onFailure: "silent"`.
 `maxInputBytes` gilt vor dem Parsen und kommt deshalb aus argv: `PostToolBatch` 64 MiB,
 `UserPromptSubmit` 16 MiB, `InstructionsLoaded`, `PreCompact` und `SessionStart` 1 MiB,
 jedes andere Event die Vorgabe des SDK (1 MiB). `CLAUDE_PLUGIN_DATA` und `HOME` liest der
 Handler aus `context.env`.
 
-**Wartet auf agent-bun-runtime 0.2.1** (Marke `WAITS-0.2.1` im Code). Der Codec in 0.2.0
-kodiert auf `PreCompact` und `PostToolBatch` nur `no-decision`:
+**Nutzt den Codec von 0.2.1 noch nicht** (Marke `WAITS-0.2.1` im Code). Der Codec in 0.2.0
+kodierte auf `PreCompact` und `PostToolBatch` nur `no-decision`. Der von 0.2.1 kodiert dort
+`compaction-instructions` und `add-context` und ist im Bundle, aber der Entry antwortet
+auf beiden Events weiter mit `no-decision`, bis k18 das umstellt:
 
 - `UserPromptSubmit` (`additionalContext`) geht über den Codec, mit derselben JSON-Form
   wie bei Python; bis k10 gegen `lib/ruler` als Orakel geprüft, geparst gleich.
@@ -221,7 +224,7 @@ kodiert auf `PreCompact` und `PostToolBatch` nur `no-decision`:
   liest der Hook das Log einmal, **ohne die Wartezeit** von 1 s: Er entscheidet nur noch,
   ob die Markierung bleibt. Fehlt nichts, entfernt er die Markierung. Fehlt etwas,
   schreibt er nichts und **lässt die Markierung stehen**. Dann reicht der nächste
-  `UserPromptSubmit` den Kern nach, statt dass er ganz verloren geht. Der Preis bis 0.2.1:
+  `UserPromptSubmit` den Kern nach, statt dass er ganz verloren geht. Der Preis bis k18:
   nach einer Auto-Compaction mitten im Turn mit Fehlbestand fehlt der Kern bis zum nächsten
   Prompt. Bis dahin liest jeder weitere `PostToolBatch` das Log erneut, ohne zu warten;
   kommen die neu geladenen Dateien erst nach diesem einen Lesen, bleibt die Markierung bis

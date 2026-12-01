@@ -5,14 +5,14 @@
     "": {
       "name": "ruler",
       "devDependencies": {
-        "@getty/agent-bun-runtime": "0.2.0",
+        "@getty/agent-bun-runtime": "file:vendor/getty-agent-bun-runtime-0.2.1.tgz",
         "@types/bun": "1.4.5",
         "typescript": "7.0.2",
       },
     },
   },
   "packages": {
-    "@getty/agent-bun-runtime": ["@getty/agent-bun-runtime@0.2.0", "", {}, "sha512-NgnUdjN4AmJ284aZZmqzw6PPbd8gvDRSo4vqUOUrzAILDs+NiO7pqe4ObQczZPT73BglcnFOC7Vc+59RiD777g=="],
+    "@getty/agent-bun-runtime": ["@getty/agent-bun-runtime@vendor/getty-agent-bun-runtime-0.2.1.tgz", {}, "sha512-trVhNBQPlid03cBBmkcWZvzwAHAlP7+kqt68hgmr97KDoFS5DkSSOwUKYCCN1jNx1ZtpCK3zcBHt4tbKlL8Zyw=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
