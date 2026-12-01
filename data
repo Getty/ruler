@@ -1,0 +1,30 @@
+---
+claimed_at: 2026-12-01T06:51:34Z
+claimed_by: ruler-measurer
+class: standard
+completed: 2026-12-01T06:51:29Z
+created: 2026-12-01T06:18:32Z
+id: 19
+priority: high
+started: 2026-12-01T06:38:12Z
+status: done
+tags:
+- measurement
+title: 'Messung 9: PreCompact block and PostToolBatch attach on agent-bun-runtime
+  0.2.1'
+updated: 2026-12-01T06:51:34Z
+---
+
+Repeat Messung 8 for PreCompact and PostToolBatch (claude -p, haiku, scratch HOME, name the cost): no core copies in the summary any more, the core arrives after the tool batch. Entry in docs/design/measurements.md. One run for this card. After N1/N2 are enabled.
+
+measurer: started Messung 9 (runs C and D shapes, haiku, -p stream-json), scratch only
+
+Messung 9 in docs/design/measurements.md; no code, no fixtures
+
+worker: docs/design.md (Offen: SDK 0.2.1, Auf Bun geklaert, index 1-9) and docs/design/mechanism.md (TS-Entry) now point to Messung 9 instead of a pending measurement; docs only, no Bun run; not committed
+
+reviewer: CHANGES NEEDED (one-line, ruler-measurer). Checked docs/design/measurements.md, docs/design.md, docs/design/mechanism.md against OWNERS and HEAD a7ef820 (src/handlers.ts: check at second event, GRACE 1.0 s, clearPending -> attach once: design agrees). Gate: bun install --frozen-lockfile && bun run check, Bun 1.4.5, scratch HOME/caches: exit 0, 171 pass 0 fail, dist and starters match; git grep WAITS-0.2.1: no hits. Linux x64 only; Windows not run. Measurement not re-run, evidence taken from the measurer's entry. Finding: measurements.md:149 total 0,0222 USD != 0,0072+0,0073+0,0076 = 0,0221 (give the parts with more digits or fix the total). Nits: measurements.md:157 code span split across lines (local-command-stdout), :192-193 odd line break. No stale pending statement, no secret/home path/machine fact.
+
+Messung 9 text fixes: total now 'rund 0,022 USD' with parts marked rounded; local-command-stdout span kept on one line; reflowed 'je 6' sentence. No other hits for 0,022 in repo.
+
+committed ccb9e90
