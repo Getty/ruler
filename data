@@ -1,0 +1,25 @@
+---
+claimed_at: 2026-12-01T06:37:59Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-12-01T06:37:59Z
+created: 2026-11-30T05:24:12Z
+id: 15
+priority: low
+started: 2026-12-01T06:37:59Z
+status: done
+tags:
+- bug
+title: Session id with a trailing newline passes valid_id
+updated: 2026-12-01T06:38:02Z
+---
+
+log.py valid_id uses re.match with $, which matches before a final newline: id 'abc\n' is accepted and names sessions/abc\n.jsonl. src/log.ts mirrors this on purpose for parity (k7). Fix both together after the switch (k10), e.g. \Z / fullmatch.
+
+ruler-worker: the mirror is only the regex in src/log.ts (\n? before $), no compat helper involved; one caller, dispatch in src/handlers.ts. Step now: failing test.
+
+ruler-worker: fixed. src/log.ts ID is now /^[A-Za-z0-9_-]{1,128}$/ (no \n?), so an id with any newline is invalid and ends in dispatch like every other invalid id: no output, nothing written. Tests: src/log.test.ts (validId false for ids with a newline; replaces the old parity test that claimed true for 'abc\n') and src/handlers.test.ts 'fail open > bad input' (PreCompact and SessionStart with 'abc\n': empty stdout, no sessions/ dir); both red before the fix, green after. dist/hook.js rebuilt. No compat helper was involved, compat.ts unchanged; the design does not mention the drift, unchanged. Check on Linux x64, Bun 1.4.5: bun install --frozen-lockfile && bun run check, exit 0, 171 pass, 0 fail, 0 skip; Windows not run. Proposed subject: Reject a session id that contains a newline (k15)
+
+ruler-reviewer: ready. Checked src/log.ts, src/log.test.ts, src/handlers.test.ts, dist/hook.js against OWNERS (all ruler-worker). JS $ without m rejects \n, \r, \r\n, U+2028/9; single caller dispatch (src/handlers.ts:80) returns NONE, bundle end to end with session_id 'abc\n': exit 0, empty stdout, nothing under data. Mutation (old \n? pattern, scratch copy): both new tests fail. Old claim was the bug; ids in t/fixtures are UUIDs, design names no pattern, old 'x\n.jsonl' files age out via prune. Check from clean node_modules in a scratch copy, Bun 1.4.5: bun install --frozen-lockfile && bun run check, exit 0, 171 pass, 0 fail, 0 skip, check-dist and check-starters ok. Linux only; Windows not run.
+
+ruler-release-manager: committed as a7ef820. No Changes line: an id with a newline never occurs in real sessions (UUIDs).
