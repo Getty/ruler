@@ -1,0 +1,39 @@
+---
+claimed_at: 2026-12-01T06:34:36Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-12-01T06:34:36Z
+created: 2026-12-01T06:18:29Z
+id: 18
+priority: high
+started: 2026-12-01T06:25:06Z
+status: done
+tags:
+- sdk
+title: Enable the PreCompact block and the PostToolBatch attach (N1, N2)
+updated: 2026-12-01T06:35:09Z
+---
+
+With agent-bun-runtime 0.2.1: resolve every WAITS-0.2.1 place. src/entry.ts answers PreCompact with compaction-instructions and PostToolBatch with add-context at tool-batch-result; held / no-decision go. Tests against the fixtures, starter test, design, mechanism, README, rules, Changes under {{$NEXT}} (the item "Not there yet"). Done when git grep WAITS-0.2.1 is empty and bun run check passes.
+
+Current step: ruler-worker (src, tests, dist, design, README). Then main (.claude rules, skill, CLAUDE.md), ruler-reviewer, ruler-release-manager (Changes).
+
+ruler-worker: read entry, handlers, SDK 0.2.1 types; next: failing tests in entry.test.ts and starter.test.ts
+
+ruler-worker: entry answers PreCompact with compaction-instructions and PostToolBatch with add-context at tool-batch-result; held/UNDELIVERABLE removed with their two tests; dist rebuilt; design.md and mechanism.md updated (real-session run pending in k19). bun run check exit 0 on Linux x86_64, Bun 1.4.5: 171 pass, 0 fail, 0 skip. Uncommitted tree. Left for main: .claude/rules/mechanism.md, ruler-core skill, CLAUDE.md status; for release-manager: Changes.
+
+main: .claude/rules/mechanism.md, skill ruler-core and CLAUDE.md Status updated. Current step: ruler-reviewer.
+
+ruler-reviewer: changes needed (docs only; code passes). Ran from a clean node_modules on a scratch copy, Linux x86_64 only, Bun 1.4.5, HOME and caches in scratch: bun install --frozen-lockfile && bun run check exit 0: typecheck 0, bun test 171 pass 0 fail 0 skip (10 files), check-dist equal, check-starters 5 ok. Mutations in scratch (onFailure open, PostToolBatch placement prompt-input, extra LF on the block, PostToolBatch no-decision) each turn entry.test.ts red. git grep WAITS-0.2.1 empty; OWNERS fine. Files: src/entry.ts, src/entry.test.ts, src/handlers.ts, src/handlers.test.ts, src/starter.test.ts, dist/hook.js, docs/design.md, docs/design/mechanism.md, .claude/rules/mechanism.md, .claude/skills/ruler-core/SKILL.md, CLAUDE.md. Back to ruler-worker: (1) docs/design/mechanism.md:218-224 new Claude Code facts (stdout starting with { read as hook JSON; 10,000-character cut of PreCompact text) carry no date and version (hooks.md fetched 2026-11-30, 2.1.332); (2) mechanism.md:218 says HOOK_EFFECT_UNSUPPORTED for an empty text, the codec gives HOOK_EFFECT_INVALID for empty, UNSUPPORTED only for blank (the test pins this); (3) docs/design.md:118 'PreCompact-stdout ist undokumentiert' is now stale: hooks docs document it (2026-11-30). Changes still says 'Not there yet' (release-manager at commit). Windows not run.
+
+ruler-worker: reviewer findings fixed, docs only (docs/design/mechanism.md, docs/design.md); no Bun run. (1) mechanism TS-Entry: the { -as-hook-JSON fact now cites hooks.md fetched 2026-11-30 and the run on Claude Code 2.1.332 (-p, Linux x64); the 10,000-character cut cites hooks.md 2026-11-30, 2.1.332, marked documented only (not source-checked, not executed); both taken from the getty-bun-integration reference, not a ruler measurement. (2) empty string = HOOK_EFFECT_INVALID, blank after trim or leading { = HOOK_EFFECT_UNSUPPORTED, as entry.test.ts pins. (3) design.md Offen: PreCompact stdout is documented (hooks.md 2026-11-30, 2.1.332). Found outside the three: mechanism.md Baustein 2 (line 54) still says 'gemessen, aber nicht dokumentiert'; not touched, for main to decide.
+
+ruler-worker: docs/design/mechanism.md Baustein 2 corrected: PreCompact stdout is documented (hooks.md, fetched 2026-11-30, Claude Code 2.1.332), before that only measured (Messung 4); order and blank line remain measured only. Grep of docs/design.md and docs/design/mechanism.md found no other statement that it is undocumented. Docs only, no Bun run.
+
+ruler-reviewer round 2: changes needed (one doc line; code and design ready). The three findings are resolved in docs/design/mechanism.md:54-57, 218-233 and docs/design.md:118-120, and every new fact matches getty-bun-integration references/claude-code.md (hooks.md fetched 2026-11-30, source-checked and executed on 2.1.332 in -p, Linux x64; the 10,000-character cut is documented only; empty text INVALID, blank or leading { UNSUPPORTED, as entry.test.ts:182-185 pins). src/, dist/, .claude/ and CLAUDE.md have not changed since round 1 (mtimes 06:26-06:28, before that review). Check: bun install --frozen-lockfile && bun run check, Bun 1.4.5, scratch copy without node_modules, HOME and caches in scratch, exit 0: typecheck ok, 171 pass 0 fail 0 skip (10 files), dist matches, check-starters 5 ok. git grep WAITS-0.2.1 is empty. Ran on Linux x86_64 only; Windows was not run. Back to ruler-worker: README.md:115-117 still says PreCompact stdout is 'observed behaviour of Claude Code 2.1.284, not documented'. The design now says documented (hooks.md 2026-11-30, 2.1.332), and the card's scope includes README. Nit, optional: mechanism.md:56-57 says order and blank line are 'nur gemessen'; the reference says they are also source-checked on 2.1.332.
+
+ruler-worker, review round 2 prose: README Limits now calls the PreCompact stdout instructions documented (hooks reference, as of Claude Code 2.1.332); mechanism.md Baustein 2 says order and blank line are not in the docs but measured (Messung 4) and source-checked on 2.1.332 per getty-bun-integration references/claude-code.md, not executed there. Repo grep for undocumented/nicht dokumentiert: one hit left, docs/design.md:34 (transcript format), unrelated and left. Docs only, no Bun run.
+
+ruler-release-manager: committed as f31fc01
+
+Commit message amended (message only, tree unchanged): the commit is now 2d03c18, formerly f31fc01. Not pushed.
