@@ -105,6 +105,47 @@ class Winlaunch(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue(r.stdout.startswith(b"Python 3"), r.stdout)
 
+    def test_powershell_is_windows_powershell_by_path(self):
+        # Proposal for the hub's tools/winlaunch, ruler-local until adopted.
+        (self.root / "lib" / "probe.ps1").write_text(
+            "$cl = [Environment]::GetCommandLineArgs()\n"
+            "$in = [Console]::In.ReadToEnd()\n"
+            "[Console]::Out.Write((@{ exe = (Get-Process -Id $PID).Path;"
+            " major = $PSVersionTable.PSVersion.Major; cl = $cl; args = $args;"
+            " stdin = $in } | ConvertTo-Json -Compress))\n"
+            "exit 5\n",
+            encoding="utf-8")
+        exe = self.hook("pwsh",
+                        "# winlaunch: run powershell -File {root}\\lib\\probe.ps1 fixed\n")
+        system = os.environ.get("SystemRoot", r"C:\Windows")
+        # PATH names no PowerShell: winlaunch must not look it up by name.
+        r = self.run_hook(exe, ["Event Name", "run-ready"], b"{\"a\": 1}",
+                          env={"PATH": str(self.root), "SystemRoot": system})
+        self.assertEqual(r.returncode, 5, r.stderr)
+        out = json.loads(r.stdout.decode("utf-8"))
+        self.assertEqual(out["exe"].lower(),
+                         os.path.join(system, "System32", "WindowsPowerShell", "v1.0",
+                                      "powershell.exe").lower())
+        self.assertEqual(out["major"], 5)
+        for flag in ("-NoLogo", "-NoProfile", "-NonInteractive"):
+            self.assertIn(flag, out["cl"])
+        self.assertEqual(out["cl"][out["cl"].index("-ExecutionPolicy") + 1], "Bypass")
+        self.assertEqual(out["args"], ["fixed", "Event Name", "run-ready"])
+        self.assertEqual(out["stdin"], "{\"a\": 1}")
+
+    def test_exitcode_0_overrides_the_child(self):
+        (self.root / "lib" / "fail.py").write_text(
+            "import sys\nprint('out')\nsys.exit(7)\n", encoding="utf-8")
+        exe = self.hook("open",
+                        "# winlaunch: exitcode 0\n"
+                        "# winlaunch: run python {root}/lib/fail.py\n")
+        r = self.run_hook(exe)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(b"out", r.stdout)
+        # Without the directive the child's code still comes through.
+        exe = self.hook("strict", "# winlaunch: run python {root}/lib/fail.py\n")
+        self.assertEqual(self.run_hook(exe).returncode, 7)
+
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:

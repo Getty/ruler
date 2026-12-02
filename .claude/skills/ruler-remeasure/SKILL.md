@@ -43,7 +43,8 @@ tmux capture-pane -t rt -p | grep -v '^$' | tail -20    # look after every step
 
 ## Read the result
 
-Inspect before `/exit` (SessionEnd deletes the log):
+Inspect the log and `pending/` (no `SessionEnd` hook: the log stays after `/exit`
+and is pruned after 7 days; delete it between runs so `log.py` shows only this one):
 
 ```sh
 ls ~/.claude/plugins/data/ruler-inline/pending     # empty = check done
@@ -57,7 +58,7 @@ attachments and every `RULER ATTACH`.
 
 Healthy: after the compaction the log has a `loaded` line with `load_reason: compact`
 for every core file, `instructions` follows the next prompt, `ruler attachments: 0`,
-`pending/` empty, data directory empty after `/exit`.
+`pending/` empty.
 
 Bug: `RULER ATTACH` although the log shows all files reloaded. Then compare the prompt
 timestamp with the attachment: about the length of `GRACE` means the check ran before
@@ -72,6 +73,22 @@ Claude Code reported the files.
   `CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=40` and give
   prompts that read large files until it fires. Expected: check at the second
   `PostToolBatch`.
+- **On Bun (`dist/hook.js`).** Scratch copy of the plugin (`git archive`; the repo has the
+  Bun layout: `hooks/ruler` is the `sh` wrapper, `bootstrap/getty-bun.sh` the starter, the
+  async `ensure` `SessionStart` hook, no `SessionEnd`), own `HOME`, `XDG_*`, `TMPDIR`,
+  `GETTY_HOME`, `BUN_INSTALL`; credentials copied into the temp `HOME/.claude`. Log start/end
+  in the scratch copy's wrapper with `date +%s%N` to get hook times (hook events in
+  stream-json carry no timestamps). Drive it with
+  `claude -p --input-format stream-json --output-format stream-json --verbose
+  --include-hook-events --model haiku --plugin-dir <copy>`, one process, the messages
+  (prompt with a tool, `/compact`, prompt with a tool, prompt) fed with `sleep 14`-`20`
+  between them: that keeps `/compact` and its reload in one process (separate `claude -p
+  --resume` processes report every file as `session_start`). `GETTY_BUN_MIRROR` pointing at an
+  empty `file://` directory keeps Bun missing for the whole session (`ensure` fails). `log.py`
+  and `timeline.py` work with the temp `HOME`; the log stays after the session: delete
+  `$HOME/.claude/plugins/data` between runs. Hook stderr is in the stream's `hook_response`
+  and in the transcript's `hook_success` and `async_hook_response` attachments, never in the
+  text output of `-p`.
 
 ## Finish
 

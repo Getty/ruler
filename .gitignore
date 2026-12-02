@@ -8,3 +8,6 @@ __pycache__/
 # karr materialized task view -- never commit
 /tasks/
 /config.yml
+
+# Bun dependencies -- never commit
+node_modules/

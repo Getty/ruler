@@ -18,20 +18,29 @@ Source: the layout table in `docs/design.md`.
 | Path | Holds |
 |---|---|
 | `.claude-plugin/plugin.json` | manifest; no `version`: Claude Code takes it from the commit |
-| `hooks/hooks.json` | the six hooks, exec form, `hooks/ruler` with the event as argument, 5 s timeout |
-| `hooks/ruler` | `sh` starter: leaves at once for `PostToolBatch`/`UserPromptSubmit` unless a session is pending, else `python3 -s -m ruler.hook`; its `# winlaunch:` lines drive `hooks/ruler.exe` on Windows |
-| `hooks/ruler.exe` | winlaunch build, a copy (see Traps) |
-| `lib/ruler/` | `log.py` event log and marker, `core.py` core from the log and from disk, `compact.py` `PreCompact` block, `restore.py` gap and context, `hook.py` entry, fail-open |
-| `t/` | unittest suite, flat; `helper.py` replays recorded sessions; `fixtures/` recorded hook payloads |
+| `hooks/hooks.json` | five ruler hooks, exec form, `hooks/ruler <Event>`, 5 s (`InstructionsLoaded` async); `SessionStart` `hooks/getty-bun ensure`, async, 600 s, installs Bun; no `SessionEnd` |
+| `hooks/ruler` | `sh` wrapper: leaves at once without `CLAUDE_PLUGIN_DATA` and, for `PostToolBatch`/`UserPromptSubmit`, unless a session is pending; else `sh bootstrap/getty-bun.sh run-ready dist/hook.js claude-code <Event>` without `exec`, then `exit 0`. Its `# winlaunch:` lines drive `hooks/ruler.exe` |
+| `hooks/getty-bun` | launcher for `ensure`; passes the starter's exit code through |
+| `hooks/*.exe` | winlaunch build, byte copies (see Traps) |
+| `bootstrap/getty-bun.{sh,ps1}` | getty-bun starters, a render of `getty-bun-install` (skilletor source `agent-bun-runtime`, `vars.bun_version`); never edit |
+| `package.json`, `bun.lock`, `tsconfig.json` | `gettyBun` pin (Bun 1.4.5), SDK `@getty/agent-bun-runtime` exact (`0.2.1`, from npm) |
+| `src/` | `log.ts` event log and marker, `core.ts` core from log and disk, `compact.ts` `PreCompact` block, `restore.ts` gap and context, `handlers.ts` dispatch, `entry.ts`/`hook.ts` entry on the SDK codec; `compat.ts` Python semantics the on-disk format depends on; `*.test.ts` the suite; `check-*.{sh,ts}` drift checks |
+| `dist/hook.js` | committed bundle of `src/hook.ts` |
+| `t/fixtures/` | recorded hook payloads, read by the tests |
 | `winlaunch/` | C source and reproducible build of the Windows launcher |
-| `.cicd/`, `.github/workflows/ci.yml` | CI through simpici on Ubuntu; also rebuilds winlaunch with zig and compares every committed `.exe` byte for byte |
+| `.cicd/`, `.github/workflows/ci.yml` | CI on Ubuntu: simpici runs `.cicd/*.sh` (Bun checks in `oven/bun`, winlaunch rebuild + `cmp`); job `bun` runs the same checks on setup-bun 1.4.5 |
 | `.claude/rules/` | `paths:` signposts into the design; `.local.*` are installed house rules |
-| `.claude/skills/ruler-remeasure/` | repeating the measurement interactively (developer skill, not part of the plugin) |
+| `.claude/skills/ruler-remeasure/` | repeating the measurement (developer skill, not part of the plugin) |
 | `Changes` | changelog, CPAN format, `{{$NEXT}}` on top |
 
 ## Commands
 
-- Check: `python3 -m unittest discover -s t -v` (99 tests, about 6 s, no network).
+- Check: `bun install --frozen-lockfile && bun run check` (typecheck, `bun test`,
+  `check-dist`, `check-starters`; the last fetches the provider's templates from GitHub).
+  Use Bun 1.4.5; set `HOME`, `BUN_INSTALL_CACHE_DIR`, `XDG_CACHE_HOME`, `TMPDIR` to a
+  scratch dir, or Bun's transpiler cache lands in `~/.bun`.
+- Rebuild `dist/`: `bun run build`. Re-render the starters: `skilletor sync --scope project`,
+  then copy `.claude/skills/getty-bun-install/bootstrap/getty-bun.{sh,ps1}`.
 - Run the plugin from a checkout: `claude --plugin-dir <checkout>`.
 - Rebuild winlaunch: `winlaunch/build.py OUT.exe` (needs `ziglang==0.13.0.post1`
   from pip, so the network; CI does it).
@@ -40,10 +49,12 @@ Source: the layout table in `docs/design.md`.
 
 Source: `CLAUDE.md`.
 
-- Python 3, stdlib only.
-- Fail open: every hook path exits 0. ruler uses documented hooks only, writes only
-  below `${CLAUDE_PLUGIN_DATA}` (no bytecode either), opens no network connection and
-  starts no subprocess. Details: mechanism, *Fehlerverhalten*.
+- TypeScript on getty-bun; the SDK is the only dependency, bundled into `dist/hook.js`.
+- Fail open: every path of ruler's hooks exits 0; only `ensure` passes the starter's
+  code through. ruler uses documented hooks only; its own code writes only below
+  `${CLAUDE_PLUGIN_DATA}`, opens no network connection and starts no process but the
+  starter. The starter installs Bun only in `ensure`. Details: mechanism,
+  *Fehlerverhalten*.
 - Measured, not remembered: hook payload shapes, event order and size limits come from
   a recorded fixture or the current docs at code.claude.com/docs; every such fact in
   the design carries its date and Claude Code version.
@@ -73,12 +84,15 @@ Source: `CLAUDE.md`, `Changes`, commit `ffaaf00`.
 
 ## Traps
 
-- `winlaunch/` and `hooks/ruler.exe` are a copy of `tools/winlaunch` in the
-  windows-developer hub (`winlaunch/README.md`). Change the source there, rebuild, copy
-  the build over every `.exe`; never edit the `.exe` or patch `winlaunch.c` here alone.
-- Windows paths (`hooks/ruler.exe`, case-folded path comparison) do not run on Linux;
-  the CI is Ubuntu only. Say which platforms a check ran on.
+- `winlaunch/` and `hooks/*.exe` are a copy of `tools/winlaunch` in the
+  windows-developer hub (`winlaunch/README.md`), ahead of it by `run powershell` and
+  `exitcode 0` (k11, proposed to the hub). Change the source there, rebuild, copy the
+  build over every `.exe`; never edit an `.exe`.
+- Windows paths (`hooks/*.exe`, `getty-bun.ps1`, case-folded path comparison, append
+  mode) do not run on Linux; the CI is Ubuntu only. Say which platforms a check ran on.
+- agent-bun-runtime 0.2.1 is on npm: the SDK is the exact `0.2.1` and the skilletor
+  source is pinned to `v0.2.1` (k17 done); there is no `vendor/`.
 - `t/fixtures/` holds recorded payloads (`t/fixtures/README.md`); never edit by hand.
-  `t/helper.py` replays them at a moved project path.
+  `src/testlib.ts` replays them at a moved project path.
 - `claude -p` and the interactive TUI report reloaded files at different moments
   (Messung 7); a timing fact measured only with `-p` is not yet a fact about ruler.

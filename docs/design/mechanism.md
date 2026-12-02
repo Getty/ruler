@@ -51,8 +51,13 @@ Was ein `PreCompact`-Hook bei `exit 0` auf **stdout** schreibt, hängt Claude Co
 Anweisungen für die Zusammenfassung an — hinter das, was der User an `/compact` übergeben
 hat, getrennt durch eine Leerzeile; bei `manual` wie bei `auto` (Messung 4). Ein
 `/compact focus on X` bleibt also ohne Zutun erhalten, ruler sieht und ersetzt es nicht.
-**Dieses Verhalten ist gemessen, aber nicht dokumentiert**: die Doku nennt für
-`PreCompact` nur das Blockieren. Fällt es weg, bleibt rulers Block wirkungslos und
+**Dieses Verhalten ist dokumentiert**: hooks.md auf code.claude.com/docs, abgerufen
+2026-11-30 (Stand Claude Code 2.1.332), nennt stdout bei `exit 0` als Anweisungen für die
+Zusammenfassung; bis dahin war es nur gemessen (Messung 4). Reihenfolge und Leerzeile
+sind nicht aus der Doku belegt: sie sind gemessen (Messung 4) und am Quelltext von
+Claude Code 2.1.332 geprüft
+(`.claude/skills/getty-bun-integration/references/claude-code.md`, *PreCompact*), dort
+aber nicht in einem eigenen Lauf ausgeführt. Fällt es weg, bleibt rulers Block wirkungslos und
 Baustein 3 arbeitet unverändert weiter. (Ein Ausgabefeld `newCustomInstructions` gibt es
 nicht; so heißt die Sammelvariable im Programm.)
 
@@ -138,30 +143,126 @@ bzw. laufen zwei Modell-Anfragen (Auto-Compaction mitten im Turn) ohne die Datei
 ruler sie nachreichen kann. Früher ginge es nur
 blind — dann stünde in jedem Normalfall der ganze Kern doppelt im Kontext.
 
-Heißer Pfad: `PostToolBatch` und `UserPromptSubmit` feuern ständig. Der `sh`-Starter
-prüft nur mit Shell-Bordmitteln, ob `pending/` leer ist, und beendet sich dann sofort
-mit `exit 0`, ohne Python zu starten (gemessen: 2,4 ms; mit Python 66 ms).
+Heißer Pfad: `PostToolBatch` und `UserPromptSubmit` feuern ständig. Der `sh`-Wrapper
+`hooks/ruler` prüft nur mit Shell-Bordmitteln, ob `pending/` leer ist, und beendet sich
+dann sofort mit `exit 0`, ohne den Starter oder Bun zu starten. Sonst ruft er
+`sh bootstrap/getty-bun.sh run-ready dist/hook.js claude-code <Event>` auf: `run-ready`
+startet das gepinnte Bun mit dem Entry, wenn es installiert ist, und endet sonst sofort mit
+`exit 0` und einer `getty-bun: `-Zeile auf stderr, ohne zu installieren. Gemessen
+(Messung 8, Linux): 0,9 ms ohne `pending`, 19–24 ms je Hook mit Bun. Unter Windows
+startet Claude Code `hooks/ruler.exe` (winlaunch), das dasselbe aus den
+`# winlaunch:`-Zeilen des Wrappers tut: `skip … unless {data}/pending/*`, dann
+`powershell -File {root}\bootstrap\getty-bun.ps1 run-ready dist/hook.js claude-code`
+mit dem Event als angehängtem Argument, und `exitcode 0`.
 
-### 4. Aufräumen — `SessionEnd`
+Bun installiert ein eigener Hook: `SessionStart` ohne Matcher, `async`, 600 s, startet
+`hooks/getty-bun ensure` (unter Windows `hooks/getty-bun.exe`, dieselbe winlaunch-Build)
+und damit `getty-bun.sh ensure` beziehungsweise `getty-bun.ps1 ensure`. Bis die erste
+Installation fertig ist (rund 100 MB nach `~/.getty`), tut ruler nichts: jeder Hook endet
+über `run-ready` ohne Ausgabe, das Log bleibt leer. Eine Compaction in dieser Zeit verläuft
+wie ohne ruler (Messung 8). Der Hook läuft bei jedem Sessionstart, auch nach `/clear` und
+beim Fortsetzen: Ist Bun da, endet `ensure` sofort; scheiterte der Download, versucht es
+der nächste Start erneut.
 
-Löscht `sessions/<id>.jsonl` und `pending/<id>`. Beim `SessionStart` (`startup`) werden
-Log-Dateien und Markierungen älter als 7 Tage entfernt (Sessions, die ohne `SessionEnd`
-endeten).
+### 4. Aufräumen — beim `SessionStart`
 
-`SessionEnd` feuert auch am Ende jedes `claude -p`-Laufs. Wird die Session später
-fortgesetzt, meldet Claude Code alle Kerndateien erneut mit `session_start` (Messung 6);
-das Log baut sich also von selbst wieder auf.
+Beim `SessionStart` (`startup`) werden Log-Dateien und Markierungen älter als 7 Tage
+entfernt. Einen `SessionEnd`-Hook gibt es nicht mehr (k10): Der getty-bun-Vertrag erlaubt
+dort keinen Starter-Aufruf, weil sich die Hooks bei `SessionEnd` wenige Sekunden teilen.
+Log und Markierung einer beendeten Session bleiben also bis zum `prune` liegen.
+
+Wird eine Session fortgesetzt, meldet Claude Code alle Kerndateien erneut mit
+`session_start` (Messung 6); das liegengebliebene Log wächst um diese Zeilen und stört
+nicht (Messung 8). Eine liegengebliebene Markierung, etwa von einem `claude -p`, der
+gleich nach `/compact` endet (Messung 8, Lauf B), öffnet den Vorfilter für jede Session
+des Plugins, bis sie geprüft oder nach 7 Tagen von `prune` entfernt ist. Bis dahin
+kostet jedes `PostToolBatch` und `UserPromptSubmit` einen Bun-Start: unter POSIX ~20 ms
+(Messung 8); unter Windows zusätzlich einen PowerShell-Start je Hook (laut Skill
+`getty-bun` ~350–720 ms, für ruler nicht gemessen).
 
 ## Fehlerverhalten
 
-- Jeder Hook endet mit `exit 0`, auch bei Ausnahmen, unlesbarem stdin, fehlendem
-  `CLAUDE_PLUGIN_DATA`, fehlendem oder scheiterndem `python3` — ruler darf nie eine
-  Session stören. Ausnahme ist nur das bewusste „ganzen Kern einfügen“, wenn die Prüfung
-  selbst scheitert.
-- Der Starter ruft `python3` auf und endet danach selbst mit `exit 0`, statt sich per
-  `exec` ersetzen zu lassen: der Interpreter kann mit 1 oder 2 enden, bevor rulers Code
-  läuft, und 2 würde eine Compaction blockieren.
-- Timeouts in `hooks.json`: 5 s; `InstructionsLoaded` `async`.
-- Kein Netzwerk, keine weiteren Prozesse, schreibt nur unter `${CLAUDE_PLUGIN_DATA}` —
-  auch keinen Bytecode (`PYTHONDONTWRITEBYTECODE`).
+- Jeder ruler-Hook endet mit `exit 0`, auch bei Ausnahmen, unlesbarem stdin, fehlendem
+  `CLAUDE_PLUGIN_DATA`, fehlendem `sh`, fehlendem Bun, einem Slot, der nicht zum Pin passt
+  (`mismatch`), fehlender `dist/hook.js` oder einem Fehler beim Laden des Bundles — ruler
+  darf nie eine Session stören. Ausnahme ist nur das bewusste „ganzen Kern einfügen“, wenn
+  die Prüfung selbst scheitert.
+- Der Wrapper ruft den Starter auf und endet danach selbst mit `exit 0`, statt sich per
+  `exec` ersetzen zu lassen: Der Starter endet bei eigenen Fehlern mit 1, und ein Entry,
+  der nicht lädt, mit dem Code von Bun; 2 würde eine Compaction blockieren. Unter Windows
+  erzwingt das die winlaunch-Zeile `exitcode 0`.
+- Timeouts in `hooks.json`: 5 s für rulers Hooks; `InstructionsLoaded` `async`.
+- **rulers eigener Code** (Wrapper und Entry) öffnet kein Netzwerk, startet außer dem
+  Starter keine Prozesse und schreibt nur unter `${CLAUDE_PLUGIN_DATA}`; der Entry läuft
+  als Bundle, Bun legt keinen Transpiler-Cache an.
+- **Der getty-bun-Starter** gehört nicht zu rulers Code und folgt dem getty-bun-Vertrag:
+  Er startet `uname` und Bun; beim Installieren lädt er Bun aus dem Netz nach `~/.getty`
+  (`GETTY_HOME`) und startet dafür weitere Werkzeuge (curl, flock, unzip, sha256sum …).
+  Installiert wird nur im `ensure`-Hook, nie aus rulers Hooks (`run-ready`).
+- Der `ensure`-Hook gibt den Code des Starters weiter, als einziger Hook ohne erzwungenes
+  `exit 0` (eigene Entscheidung in k10): Scheitert die Installation (offline, kein
+  Download), endet er mit 1 und einer `getty-bun: `-Zeile, die Claude Code als Fehler des
+  asynchronen Hooks führt; die Session läuft weiter (Messung 8). So bleibt sichtbar, warum
+  ruler untätig ist. Er läuft asynchron und blockiert nichts.
 
+## TS-Entry (`dist/hook.js`)
+
+Der Wrapper startet `dist/hook.js`, gebaut aus `src/hook.ts`, über den Starter mit
+`claude-code <Event>` als Argumenten. Er ruft `main()` aus
+`@getty/agent-bun-runtime` 0.2.1 (von npm, design, *Sprache und
+Layout*) mit dem Codec `claude-code` und `onFailure: "silent"`.
+`maxInputBytes` gilt vor dem Parsen und kommt deshalb aus argv: `PostToolBatch` 64 MiB,
+`UserPromptSubmit` 16 MiB, `InstructionsLoaded`, `PreCompact` und `SessionStart` 1 MiB,
+jedes andere Event die Vorgabe des SDK (1 MiB). `CLAUDE_PLUGIN_DATA` und `HOME` liest der
+Handler aus `context.env`.
+
+**Ausgabe über den Codec von 0.2.1** (k18). Der Handler sagt, was der Hook auszugeben
+hat; der Entry macht daraus einen Effekt des SDK, der Codec schreibt stdout:
+
+- `PreCompact` (N1): Effekt `compaction-instructions`. Der Codec schreibt den Block als
+  Klartext mit einem LF, kein JSON, wie Python ihn schrieb. Er lehnt drei Texte ab: den
+  leeren String mit `HOOK_EFFECT_INVALID` (ein Effekt braucht nicht-leeren Text), und mit
+  `HOOK_EFFECT_UNSUPPORTED` einen Text, der nach `trim()` leer ist oder mit `{` beginnt.
+  Grund für das Letzte: Claude Code kann stdout, das mit `{` beginnt, als Hook-JSON lesen
+  (hooks.md auf code.claude.com/docs, abgerufen 2026-11-30; ausgeführt mit Claude Code
+  2.1.332, `-p`, Linux x64, 2026-11-30: ein gültiges JSON-Objekt landete wörtlich in den
+  Anweisungen, Text in Klammern, der nicht parst, ließ den Hook scheitern). rulers Block
+  beginnt immer mit `<!-- ruler -->`, und ohne Kern gibt der Handler nichts aus; der Entry
+  filtert deshalb nicht selbst. Käme doch ein solcher Text, endet der Hook wie jeder
+  Fehler (unten): `exit 0`, kein stdout, eine stderr-Zeile; die `precompact`-Zeile steht
+  dann schon im Log. Claude Code kürzt `PreCompact`-Text bei 10.000 Zeichen (hooks.md,
+  abgerufen 2026-11-30, Stand Claude Code 2.1.332; nur dokumentiert, weder im Programm
+  nachgelesen noch ausgeführt); diese Grenze prüft der Codec nicht. Beide Belege stammen
+  aus agent-bun-runtime (Skill `getty-bun-integration`, `references/claude-code.md`), nicht
+  aus einer Messung von ruler.
+- `UserPromptSubmit` und `PostToolBatch` (N2): Effekt `add-context` mit Placement
+  `prompt-input` bzw. `tool-batch-result`. Der Codec schreibt
+  `{"hookSpecificOutput":{"hookEventName":…,"additionalContext":…}}` mit einem LF; geparst
+  ist das die JSON-Form von Python (für `UserPromptSubmit` bis k10 gegen `lib/ruler` als
+  Orakel geprüft). `PostToolBatch` prüft damit wieder wie `UserPromptSubmit`: mit
+  Wartezeit, die Markierung wird entfernt, ein Fehlbestand sofort nachgereicht. Die
+  Zwischenlösung bis k18 (Option `held`: nichts schreiben, Markierung stehen lassen, der
+  nächste Prompt reicht nach) ist entfernt.
+- Alles andere: `no-decision`, leeres stdout.
+
+Geprüft mit `bun test` (`src/entry.test.ts`, `src/starter.test.ts`) auf Linux mit Bun
+1.4.5: Für jede aufgezeichnete Session, auch mit erzwungenem Fehlbestand, schreibt der
+Entry byteweise, was der Handler ausgibt. In echten Sessions gemessen mit Messung 9 (k19:
+2026-12-01, Claude Code 2.1.333, `claude -p`, Modell `claude-haiku-5-5`, Linux x64, je ein
+gesunder Lauf und einer mit erzwungenem Fehlbestand): Claude Code nahm den
+`PreCompact`-Block bei `/compact` an, und die Zusammenfassung enthielt keinen Marker des
+Kerns; `PostToolBatch` reichte beim Fehlbestand nach dem Tool-Batch im selben Turn nach,
+genau einmal, und gab im gesunden Lauf nichts aus; alle Hooks endeten mit Exit 0. Dass
+der Block wirkt, zeigt nur der Vergleich mit Messung 8 (0.2.0, ohne Block); ohne Block
+lief unter 2.1.333 nichts. Nicht gemessen: interaktive Session, Auto-Compaction mitten im
+Turn, Windows; die Payloads beider Events wurden nicht mitgeschrieben (kein neues
+Fixture).
+
+**Fehler.** Leeres, kaputtes oder zu großes stdin und ein Handler, der wirft, enden mit
+`exit 0` ohne stdout. Das SDK schreibt dann eine Zeile `agent-bun-runtime: <CODE>: …` auf
+stderr. Ein anderer Host als `claude-code` im ersten Argument endet ebenso mit `exit 0` und
+einer `ruler: `-Zeile. `SessionEnd` (kein Hook ruft es mehr auf) räumt Log und Markierung
+auf und endet mit `exit 0`. Nicht mit 0 enden kann nur, was vor dem Entry scheitert: eine
+fehlende `dist/hook.js` und ein Fehler beim Laden des Bundles. Das fängt der Wrapper ab
+(*Fehlerverhalten*; geprüft in `src/starter.test.ts`). Geprüft mit `bun test` (`src/entry.test.ts`) auf Linux mit Bun 1.4.5; einen
+werfenden Handler nur im Prozess, weil `handle()` im Bundle jede Ausnahme selbst fängt.

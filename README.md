@@ -58,11 +58,18 @@ Or load it from a checkout, without a marketplace:
 claude --plugin-dir /path/to/ruler
 ```
 
-It needs Python 3 on `PATH` and nothing else: `python3` on Linux and macOS; on
-Windows `python3`, `python` or the `py` launcher (the Microsoft Store stub does
-not count). Without it, ruler does nothing. On Windows the hooks start through
-`hooks/ruler.exe`, a small launcher that reads its instructions from the
-`# winlaunch:` lines of `hooks/ruler`; Git Bash is not needed.
+ruler runs on [Bun](https://bun.sh) through getty-bun, a runtime shared by Getty's
+plugins; it does not need Python, Node.js or a Bun of your own. The first session
+after the install downloads the pinned Bun (about 51 MB; about 103 MB once
+installed) into `~/.getty` (or `$GETTY_HOME`) in a `SessionStart` hook that runs
+in the background. Until that download has finished, ruler does nothing; later
+sessions find Bun in place and start at once. If the download fails, for example offline, Claude Code reports
+that hook as failed and the next session tries again.
+
+On Linux and macOS the hooks need `sh`. On Windows they start through
+`hooks/ruler.exe` and `hooks/getty-bun.exe`, a small launcher that reads its
+instructions from the `# winlaunch:` lines of `hooks/ruler` and `hooks/getty-bun`
+and runs the getty-bun starter with Windows PowerShell; Git Bash is not needed.
 
 ## Keep the core small
 
@@ -86,9 +93,9 @@ context, before and after.
 | `InstructionsLoaded` | Appends one line per loaded file to a log for the session. |
 | `PreCompact` | Prints the list of core files and the request not to copy them into the summary. Claude Code appends this to your own `/compact` instructions. |
 | `SessionStart` (`compact`) | Marks the session as compacted. |
-| `UserPromptSubmit`, `PostToolBatch` | For a marked session: compares the core with what was reloaded, attaches what is missing, removes the mark. For every other session they return at once, without starting Python. |
-| `SessionStart` (`startup`) | Removes logs older than seven days. |
-| `SessionEnd` | Removes the log of the session. |
+| `UserPromptSubmit`, `PostToolBatch` | For a marked session: compares the core with what was reloaded, attaches what is missing, removes the mark. For every other session they return at once, without starting Bun. |
+| `SessionStart` (`startup`) | Removes logs and marks older than seven days. |
+| `SessionStart` (any) | Installs the pinned Bun if it is missing, in the background (getty-bun `ensure`). |
 
 Claude Code reports the reloaded files only after the first hook that follows a
 compaction has returned. ruler therefore checks at the second one: the next
@@ -96,17 +103,19 @@ prompt, or the second batch of tool calls. If a file is really missing at that
 point, one prompt (after `/compact`) or two requests to the model (compaction in
 the middle of a turn) have run without it.
 
-ruler writes only below `${CLAUDE_PLUGIN_DATA}`, opens no network connection, and
-every hook ends with exit code 0, whatever happens.
+ruler's own code writes only below `${CLAUDE_PLUGIN_DATA}` and opens no network
+connection, and every ruler hook ends with exit code 0, whatever happens. The one
+exception is the install hook: the getty-bun starter downloads Bun into `~/.getty`
+and reports a failed download with exit code 1.
 
 ## Limits
 
 - ruler knows what Claude Code reports through `InstructionsLoaded`. A file that
   is reported as reloaded but is not in the context goes unnoticed.
 - That a `PreCompact` hook can add to the instructions for the summary is
-  observed behaviour of Claude Code 2.1.284, not documented. Should it stop
-  working, the summary may copy instruction files again; the check after the
-  compaction does not depend on it.
+  documented behaviour of Claude Code (hooks reference, as of 2.1.332). Should
+  it stop working, the summary may copy instruction files again; the check after
+  the compaction does not depend on it.
 - After a compaction you see ruler's list of files in the message that reports
   the compaction. Claude Code shows the output of every `PreCompact` hook there.
 - Measured with `claude -p` and, for `/compact`, in an interactive session. The two
@@ -120,8 +129,20 @@ The reasoning and the measurements are in [docs/design.md](docs/design.md) and
 ## Tests
 
 ```sh
-python3 -m unittest discover -s t -v
+bun install --frozen-lockfile
+bun run typecheck
+bun test
+bun run check-dist
+bun run check-starters
 ```
+
+`bun run check` runs typecheck, tests, `check-dist` and `check-starters` in a
+row. `check-starters` compares the getty-bun starters in `bootstrap/` with a
+fresh render of the agent-bun-runtime template at the pinned `ref` and checks
+`gettyBun` in `package.json` against its schema; it fetches those files from
+GitHub (`--source DIR` reads a local checkout instead). CI runs all of this on
+Ubuntu through simpici (`.cicd/`) in the `oven/bun` image of the pinned Bun,
+and also rebuilds winlaunch and compares every committed `.exe`.
 
 The fixtures in `t/fixtures/` are hook payloads recorded from real sessions.
 

@@ -1,6 +1,24 @@
 Revision history for ruler
 
 {{$NEXT}}
+  - ruler runs as TypeScript on getty-bun (Bun 1.4.5), Getty's shared
+    runtime; it needs no Python, Node.js or Bun of your own.
+  - The first session downloads Bun (about 100 MB installed) into `~/.getty`
+    (`GETTY_HOME`) in an async `SessionStart` hook that runs up to 600 s.
+    ruler does nothing until Bun is there; a failed download shows as a
+    failed async hook and the next session tries again.
+  - There is no `SessionEnd` hook any more. The log of an ended session stays
+    until it is pruned after 7 days.
+  - Linux and macOS: ruler keeps reading the log and marker that the Python
+    version wrote, so an update in the middle of a session carries on. If Bun
+    is not installed yet, ruler stays idle until the next session starts
+    `ensure`.
+  - Windows: `hooks/ruler.exe` now starts Windows PowerShell and the
+    `getty-bun.ps1` starter instead of Python. Not yet tested on Windows.
+    Each hook that reaches Bun there pays a PowerShell start (several
+    hundred ms, unmeasured).
+  - ruler uses `@getty/agent-bun-runtime` 0.2.1 from npm; the vendored
+    tarball is gone.
   - The Claude Code plugin takes its version from the commit, so every push to
     main reaches marketplace users with auto-update.
 

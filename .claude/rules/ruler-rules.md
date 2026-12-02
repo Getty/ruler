@@ -21,10 +21,12 @@ only paths explicitly mapped to `main` in `OWNERS`; cards cover other agent work
 
 ## Check and commits
 
-`python3 -m unittest discover -s t -v` is the check; a card is done only on a passing run
-by `ruler-reviewer`, because the suite replays recorded sessions and is the only proof that
-every hook path still exits 0. Before assignment and review, look up every touched or
-planned path in `OWNERS` (the longest matching path wins); unknown ownership is fixed in
+`bun install --frozen-lockfile && bun run check` (typecheck, `bun test`, `dist/` and
+starter drift) is the check; a card is done only on a passing run by `ruler-reviewer`,
+because the suite replays recorded sessions and is the only proof that every hook path
+still exits 0 (`ensure` passes the starter's code through). Run Bun with `HOME` and its
+caches in a scratch dir. Before assignment and review, look up every touched or planned
+path in `OWNERS` (the longest matching path wins); unknown ownership is fixed in
 `OWNERS` first. `ruler-release-manager` writes every commit and marks cards done; nobody
 else commits.
 
@@ -56,10 +58,12 @@ write there; none is wired to the AI, the user brings single entries in as cards
 
 - Every push to `main` is a release: the plugin version comes from the commit and
   marketplace users auto-update. Nothing is pushed without the user's word.
-- `winlaunch/` and `hooks/ruler.exe` are a copy from the windows-developer hub; CI fails
-  when a committed `.exe` differs from a build of `winlaunch.c`. Changes start there.
-- Windows-only paths (`hooks/ruler.exe`, case-folded paths) run only on Windows, and CI
-  is Ubuntu only: every report names the platforms that ran.
+- `winlaunch/` and `hooks/*.exe` are a copy from the windows-developer hub, ahead of it by
+  `run powershell` and `exitcode 0` (k11, a proposal); CI fails when a committed `.exe`
+  differs from a build of `winlaunch.c`. Changes start there.
+- `bootstrap/getty-bun.*` is a render of `getty-bun-install`; never edit it, re-render.
+- Windows-only paths (`hooks/*.exe`, `getty-bun.ps1`, case-folded paths) run only on
+  Windows, and CI is Ubuntu only: every report names the platforms that ran.
 - A timing or attach change needs a measurement first (card for `ruler-measurer`), and a
   measurement runs real Claude sessions that cost tokens: one run per card.
 - Project files describe the project, never the machine (hostname, RAM, local setup),
