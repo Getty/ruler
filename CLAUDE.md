@@ -19,8 +19,9 @@ session (which found and fixed a duplicate re-attach after `/compact`); README a
 marketplace entry (`ruler@getty`) are there. Open: interactive auto-compaction and
 forced-gap runs, see design, *Offen*. 2026-11-30, branch
 `getty-bun`: ruler runs as TypeScript on getty-bun, Python is gone. 2026-12-01: the
-PreCompact block and the PostToolBatch context run on agent-bun-runtime 0.2.1, taken
-from `vendor/` until it is on npm; the release waits for that and a Windows run.
+PreCompact block and the PostToolBatch context run on agent-bun-runtime 0.2.1; 2026-12-02:
+it comes from npm (exact pin, skills ref `v0.2.1`, `vendor/` gone). The release waits
+for a Windows run.
 Update this paragraph when that changes.
 
 ## Rules

@@ -17,6 +17,8 @@ Revision history for ruler
     `getty-bun.ps1` starter instead of Python. Not yet tested on Windows.
     Each hook that reaches Bun there pays a PowerShell start (several
     hundred ms, unmeasured).
+  - ruler uses `@getty/agent-bun-runtime` 0.2.1 from npm; the vendored
+    tarball is gone.
   - The Claude Code plugin takes its version from the commit, so every push to
     main reaches marketplace users with auto-update.
 
