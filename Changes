@@ -1,6 +1,8 @@
 Revision history for ruler
 
 {{$NEXT}}
+
+0.2.0     2026-12-03 03:47:46Z
   - ruler runs as TypeScript on getty-bun (Bun 1.4.5), Getty's shared
     runtime; it needs no Python, Node.js or Bun of your own.
   - The first session downloads Bun (about 100 MB installed) into `~/.getty`
