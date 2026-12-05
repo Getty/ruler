@@ -143,8 +143,11 @@ enthält keine Kopie ihres Inhalts.
   TS-Port: `src/log.ts` hängt mit `openSync(path, "a")` an; ob Bun das unter Windows auf
   `FILE_APPEND_DATA` abbildet (was die Python-Version per `CreateFileW` erzwang, damit
   parallele `InstructionsLoaded` sich nicht überschreiben), ist nicht gemessen. Ebenso
-  nähern `src/compat.ts` (`node:path.win32` statt `ntpath`) und `key()` in `src/core.ts`
-  (`toLowerCase` statt `LCMapStringEx`) Python nur an. Die Markierung schrieb Python im
+  nähert `key()` in `src/core.ts` (`toLowerCase` statt `LCMapStringEx`) Python nur an;
+  `join`, `normpath` und `dirname` in `src/compat.ts` sind seit der Windows-Sichtung (2026-12-05,
+  PR #3, `windows-latest`) ein Port von CPython 3.13 `ntpath` (`node:path.win32.join` löste
+  `@~/x` und `@C:\x` nicht auf: es setzt bei einem absoluten Teil nicht neu an), `abspath`
+  nutzt weiter `win32.resolve`. Die Markierung schrieb Python im
   Textmodus, unter Windows also `0\r\n`, `src/log.ts` immer `0\n`; gelesen wird beides.
   Der Umstieg auf getty-bun (k10) kam ohne Lauf unter Windows; das Release wartet auf
   einen. Reicht `"a"` nicht, `CreateFileW` über `bun:ffi`. Was ein Hook dort kostet (ein PowerShell-Start je Hook mit `pending`), ist

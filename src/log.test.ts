@@ -69,7 +69,8 @@ test("the line is byte for byte what Python writes", () => {
   expect(readFileSync(log.logPath(data, "abc"), "utf8")).toBe(
     '{"event":"loaded","t":1764460800.0,"file_path":"/w\\u00f6rk/\\ud83d\\ude00","memory_type":null}\n',
   );
-  expect((statSync(log.logPath(data, "abc")).mode & 0o777).toString(8)).toBe("600");
+  // Windows has no POSIX mode bits: stat reports 666 whatever open() was given.
+  if (process.platform !== "win32") expect((statSync(log.logPath(data, "abc")).mode & 0o777).toString(8)).toBe("600");
 });
 
 test("a log Python wrote is read", () => {

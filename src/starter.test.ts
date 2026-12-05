@@ -6,7 +6,11 @@
 // A "ready" slot here is built by hand below a scratch GETTY_HOME: the starter's
 // receipt lines and bin/bun as a link to the Bun running this suite, so no test
 // downloads anything. POSIX only: on Windows Claude Code starts hooks/*.exe
-// (winlaunch), which these tests do not run.
+// (winlaunch), which these tests do not run, so the groups that run the sh
+// wrapper and a hand-built slot are skipped there (the starter, run through
+// Git Bash, forwards to PowerShell and needs the Windows environment, a
+// slot with bin/bun.exe and no symlink). The groups on hooks.json and the
+// launchers read files only and run everywhere.
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,6 +24,7 @@ afterAll(cleanup);
 const WRAPPER = join(ROOT, "hooks", "ruler");
 const LAUNCHER = join(ROOT, "hooks", "getty-bun");
 const STARTER = join(ROOT, "bootstrap", "getty-bun.sh");
+const POSIX = process.platform !== "win32";
 const EVENTS = Object.keys(MAX_INPUT_BYTES);
 const PATH = process.env["PATH"] ?? "/usr/bin:/bin";
 
@@ -99,7 +104,7 @@ function spy(name: string, body = ""): { path: string; started: string } {
   return { path: bin, started };
 }
 
-describe("hooks/ruler with a ready slot", () => {
+describe.skipIf(!POSIX)("hooks/ruler with a ready slot", () => {
   beforeEach(readySlot);
 
   test("InstructionsLoaded writes the log", () => {
@@ -162,7 +167,7 @@ describe("hooks/ruler with a ready slot", () => {
   });
 });
 
-describe("hooks/ruler fails open", () => {
+describe.skipIf(!POSIX)("hooks/ruler fails open", () => {
   test("no data directory: nothing starts", () => {
     readySlot();
     for (const value of [undefined, ""]) {
@@ -224,7 +229,7 @@ describe("hooks/ruler fails open", () => {
 });
 
 describe("hooks/getty-bun", () => {
-  test("ensure with a ready slot: exit 0, no stdout", () => {
+  test.skipIf(!POSIX)("ensure with a ready slot: exit 0, no stdout", () => {
     readySlot();
     const run = spawn([LAUNCHER, "ensure"], "", baseEnv());
     expect([run.code, run.stdout, run.stderr]).toEqual([0, "", ""]);

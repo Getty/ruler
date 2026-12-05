@@ -31,6 +31,14 @@ export function tempDir(): string {
   return d;
 }
 
+/** An empty bunfig for `bun --config=`: the stand-in for /dev/null, which Bun
+ *  cannot open on Windows (EINVAL), so a spawned Bun reads no project config. */
+export function emptyBunfig(): string {
+  const file = join(tempDir(), "bunfig.toml");
+  writeFileSync(file, "");
+  return file;
+}
+
 /** The payloads of a fixture, optionally moved below another directory. */
 export function payloads(name: string, root?: string): Payload[] {
   const text = readFileSync(join(FIXTURES, name + ".jsonl"), "utf8");
