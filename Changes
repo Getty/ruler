@@ -1,6 +1,10 @@
 Revision history for ruler
 
 {{$NEXT}}
+
+1.0.0-rc.1     2026-12-05 03:38:07Z
+  - Release candidate for the getty-next marketplace; 1.0.0 follows after the
+    test round.
   - ruler uses `@getty/agent-bun-runtime` 0.3.0-rc.1 (exact pin) and its
     starters, which keep the user's environment (`GETTY_BUN_ORIG_*`).
   - The test suite runs the SDK's conformance suite (`/testing`) against
