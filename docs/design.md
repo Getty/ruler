@@ -68,7 +68,7 @@ muss, macht sie zu Kern (Doku-Empfehlung: `paths:` entfernen).
 
 TypeScript auf getty-bun: ein gebündelter Entry (`dist/hook.js`) auf dem gemeinsamen Bun
 des Nutzers unter `~/.getty`, den der getty-bun-Starter installiert und startet
-(agent-bun-runtime 0.2.1, Bun 1.4.5). Python braucht ruler nicht mehr. Der heiße Pfad wird
+(agent-bun-runtime 0.3.0-rc.1, Bun 1.4.5). Python braucht ruler nicht mehr. Der heiße Pfad wird
 von einem `sh`-Wrapper abgefangen, unter Windows von winlaunch (mechanism, *Heißer Pfad*).
 
 | Pfad | Inhalt |
@@ -78,10 +78,10 @@ von einem `sh`-Wrapper abgefangen, unter Windows von winlaunch (mechanism, *Hei�
 | `hooks/ruler` | `sh`-Wrapper: schneller Ausstieg ohne `CLAUDE_PLUGIN_DATA` und, bei `PostToolBatch`/`UserPromptSubmit`, ohne `pending/*`; sonst `sh bootstrap/getty-bun.sh run-ready dist/hook.js claude-code <Event>` ohne `exec`, dann `exit 0`. Seine `# winlaunch:`-Zeilen steuern `hooks/ruler.exe` |
 | `hooks/getty-bun` | `sh`-Launcher für den `ensure`-Hook: `exec sh bootstrap/getty-bun.sh <Argumente>`; seine `# winlaunch:`-Zeile steuert `hooks/getty-bun.exe` |
 | `hooks/ruler.exe`, `hooks/getty-bun.exe` | dieselbe winlaunch-Build, byte-gleich (Kopie aus `winlaunch/`) |
-| `bootstrap/getty-bun.sh`, `bootstrap/getty-bun.ps1` | die getty-bun-Starter, unveränderte Kopien des Renders von `getty-bun-install@agent-bun-runtime` am Tag `v0.2.1` (die Starter sind gegenüber v0.2.0 unverändert) mit `bun_version` 1.4.5 (`.claude/skills/getty-bun-install/bootstrap/`); kein `getty-bun.cmd`, weil Windows über winlaunch läuft |
+| `bootstrap/getty-bun.sh`, `bootstrap/getty-bun.ps1` | die getty-bun-Starter, unveränderte Kopien des Renders von `getty-bun-install@agent-bun-runtime` am Tag `v0.3.0-rc.1` (sie stellen die Nutzer-Umgebung wieder her, ADR 0014 der Runtime) mit `bun_version` 1.4.5 (`.claude/skills/getty-bun-install/bootstrap/`); kein `getty-bun.cmd`, weil Windows über winlaunch läuft |
 | `winlaunch/` | C-Quelle und reproduzierbare Build des Windows-Launchers, Kopie aus dem windows-developer-Hub |
 | `.cicd/`, `.github/workflows/ci.yml` | CI auf Ubuntu. simpici führt nur die `.cicd/*.sh` aus, das Image aus dem Dateinamen: `python+3.12+test.winlaunch.sh` baut winlaunch mit zig neu und vergleicht jede committete `.exe` byteweise; `oven+bun+1.4.5+test.bun.sh` prüft, dass das Image-Bun `gettyBun.bunVersion` ist, dann `bun install --frozen-lockfile` und `bun run check`. `ci.yml` startet simpici auf `ubuntu-latest` |
-| `package.json`, `bun.lock`, `tsconfig.json` | TS-Build auf getty-bun: `gettyBun` (Vertrag 1, Bun 1.4.5), SDK `@getty/agent-bun-runtime` exakt `0.2.1` von npm; Skripte `build`, `typecheck`, `test`, `check-dist`, `check-starters` und `check` (alle Prüfungen nacheinander) |
+| `package.json`, `bun.lock`, `tsconfig.json` | TS-Build auf getty-bun: `gettyBun` (Vertrag 1, Bun 1.4.5), SDK `@getty/agent-bun-runtime` exakt `0.3.0-rc.1` von npm; Skripte `build`, `typecheck`, `test`, `check-dist`, `check-starters` und `check` (alle Prüfungen nacheinander) |
 | `src/` | TS-Quellen; `check-dist.sh` baut neu und vergleicht mit `cmp` gegen `dist/`; `check-starters.ts` prüft ohne skilletor gegen agent-bun-runtime am `ref` aus `.claude/skilletor.json`: `gettyBun` gegen dessen `requirement.schema.json` und gleich `vars.bun_version`, die Starter gleich einem frischen Render der `getty-bun-install`-Vorlage (eigener Renderer für genau deren Form, sonst Abbruch), und dieser Render gleich den Startern des Providers bei gleicher Version (dessen CI rendert mit echtem nunjucks). Holt die Dateien von raw.githubusercontent.com, mit `--source DIR` aus einem Checkout |
 | `src/hook.ts`, `src/entry.ts` | Entry für alle Events: `main()` des SDK mit Codec `claude-code`, `onFailure: "silent"`, `maxInputBytes` je Event aus argv (`claude-code <Event>`); `PreCompact` geht als `compaction-instructions` (Klartext), `additionalContext` als `add-context` hinaus (`UserPromptSubmit`: `prompt-input`, `PostToolBatch`: `tool-batch-result`; k18, mechanism, *TS-Entry*) |
 | `src/log.ts`, `core.ts`, `compact.ts`, `restore.ts` | Port der früheren Python-Bibliothek `lib/ruler/` (entfernt mit k10) mit gleichem Verhalten; Log und Markierung sind unter POSIX byteweise, was Python schrieb (eine Session kann mitten drin per Auto-Update wechseln) |

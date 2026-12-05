@@ -209,7 +209,7 @@ kostet jedes `PostToolBatch` und `UserPromptSubmit` einen Bun-Start: unter POSIX
 
 Der Wrapper startet `dist/hook.js`, gebaut aus `src/hook.ts`, über den Starter mit
 `claude-code <Event>` als Argumenten. Er ruft `main()` aus
-`@getty/agent-bun-runtime` 0.2.1 (von npm, design, *Sprache und
+`@getty/agent-bun-runtime` 0.3.0-rc.1 (von npm, design, *Sprache und
 Layout*) mit dem Codec `claude-code` und `onFailure: "silent"`.
 `maxInputBytes` gilt vor dem Parsen und kommt deshalb aus argv: `PostToolBatch` 64 MiB,
 `UserPromptSubmit` 16 MiB, `InstructionsLoaded`, `PreCompact` und `SessionStart` 1 MiB,
