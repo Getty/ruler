@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   simpici:
     runs-on: ubuntu-latest
@@ -16,3 +20,57 @@ jobs:
       - uses: Getty/simpici/action@main
         env:
           SIMPICI_CONCURRENCY: "2"
+
+  # The TypeScript gates on the pinned Bun on all three platforms. None is advisory.
+  # The starter drift check (check-starters) runs on Ubuntu only: the render is
+  # platform-independent. On Windows the conformance suite (src/conformance.test.ts) runs
+  # through the starter the platform defaults to (PowerShell 5.1) in `bun run test`, and
+  # once more through PowerShell 7 below.
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      # The one Bun version of this repository is gettyBun.bunVersion; setup-bun gets
+      # it from there and the check below fails when the runner's Bun differs.
+      - name: Read the Bun pin from package.json
+        id: pin
+        run: |
+          bun=$(jq -er .gettyBun.bunVersion package.json)
+          echo "bun=$bun" >> "$GITHUB_OUTPUT"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.pin.outputs.bun }}
+
+      - name: The runner's Bun is the pin
+        env:
+          BUN_PIN: ${{ steps.pin.outputs.bun }}
+        run: test "$(bun --version)" = "$BUN_PIN"
+
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run test
+
+      - name: Conformance suite through PowerShell 7
+        if: matrix.os == 'windows-latest'
+        run: bun test --timeout=60000 ./src/conformance.test.ts
+        env:
+          GETTY_BUN_TEST_STARTER: pwsh
+
+      - run: bun run check-dist
+
+      - name: Starters against a fresh render
+        if: matrix.os == 'ubuntu-latest'
+        run: bun run check-starters
