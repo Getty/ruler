@@ -213,8 +213,8 @@ function inputError(message, cause) {
 }
 async function readJsonObject(stream, options = {}) {
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_INPUT_BYTES;
-  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
-    throw new RangeError(`maxBytes must be a positive integer, got ${maxBytes}`);
+  if (maxBytes !== Number.POSITIVE_INFINITY && (!Number.isSafeInteger(maxBytes) || maxBytes < 1)) {
+    throw new RangeError(`maxBytes must be a positive integer or Infinity, got ${maxBytes}`);
   }
   const reader = stream.getReader();
   try {
@@ -636,9 +636,7 @@ function compareCodePoints(a, b) {
   }
   return x.length - y.length;
 }
-function join(first, ...rest) {
-  if (WINDOWS)
-    return win32.join(first, ...rest);
+function posixJoin(first, ...rest) {
   let path = first;
   for (const part of rest) {
     if (part.startsWith("/"))
@@ -650,9 +648,7 @@ function join(first, ...rest) {
   }
   return path;
 }
-function normpath(path) {
-  if (WINDOWS)
-    return win32.normalize(path);
+function posixNormpath(path) {
   if (path === "")
     return ".";
   let initial = path.startsWith("/") ? 1 : 0;
@@ -671,12 +667,92 @@ function normpath(path) {
   const joined = "/".repeat(initial) + parts.join("/");
   return joined || ".";
 }
-function dirname(path) {
-  if (WINDOWS)
-    return win32.dirname(path);
+function posixDirname(path) {
   const head = path.slice(0, path.lastIndexOf("/") + 1);
   return head && head !== "/".repeat(head.length) ? head.replace(/\/+$/, "") : head;
 }
+function ntSplitroot(p) {
+  const norm = p.replaceAll("/", "\\");
+  if (norm.startsWith("\\")) {
+    if (norm[1] === "\\") {
+      const start = norm.slice(0, 8).toUpperCase() === "\\\\?\\UNC\\" ? 8 : 2;
+      const index = norm.indexOf("\\", start);
+      if (index === -1)
+        return [p, "", ""];
+      const index2 = norm.indexOf("\\", index + 1);
+      if (index2 === -1)
+        return [p, "", ""];
+      return [p.slice(0, index2), p.slice(index2, index2 + 1), p.slice(index2 + 1)];
+    }
+    return ["", p.slice(0, 1), p.slice(1)];
+  }
+  if (norm[1] === ":") {
+    if (norm[2] === "\\")
+      return [p.slice(0, 2), p.slice(2, 3), p.slice(3)];
+    return [p.slice(0, 2), "", p.slice(2)];
+  }
+  return ["", "", p];
+}
+function ntJoin(first, ...rest) {
+  let [drive, root, path] = ntSplitroot(first);
+  for (const part of rest) {
+    const [pDrive, pRoot, pPath] = ntSplitroot(part);
+    if (pRoot) {
+      if (pDrive || !drive)
+        drive = pDrive;
+      root = pRoot;
+      path = pPath;
+      continue;
+    }
+    if (pDrive && pDrive !== drive) {
+      if (pDrive.toLowerCase() !== drive.toLowerCase()) {
+        drive = pDrive;
+        root = pRoot;
+        path = pPath;
+        continue;
+      }
+      drive = pDrive;
+    }
+    if (path && !"\\/".includes(path[path.length - 1]))
+      path += "\\";
+    path += pPath;
+  }
+  if (path && !root && drive && drive[drive.length - 1] !== ":")
+    return drive + "\\" + path;
+  return drive + root + path;
+}
+function ntNormpath(path) {
+  const [drive, root, rest] = ntSplitroot(path.replaceAll("/", "\\"));
+  const comps = rest.split("\\");
+  for (let i = 0;i < comps.length; ) {
+    if (!comps[i] || comps[i] === ".")
+      comps.splice(i, 1);
+    else if (comps[i] === "..") {
+      if (i > 0 && comps[i - 1] !== "..")
+        comps.splice(--i, 2);
+      else if (i === 0 && root)
+        comps.splice(i, 1);
+      else
+        i++;
+    } else
+      i++;
+  }
+  const prefix = drive + root;
+  if (!prefix && !comps.length)
+    comps.push(".");
+  return prefix + comps.join("\\");
+}
+function ntDirname(path) {
+  const [drive, root, rest] = ntSplitroot(path);
+  let i = rest.length;
+  while (i && !"\\/".includes(rest[i - 1]))
+    i--;
+  const head = rest.slice(0, i);
+  return drive + root + (head.replace(/[\\/]+$/, "") || head);
+}
+var join = WINDOWS ? ntJoin : posixJoin;
+var normpath = WINDOWS ? ntNormpath : posixNormpath;
+var dirname = WINDOWS ? ntDirname : posixDirname;
 function abspath(path) {
   if (typeof path !== "string")
     throw new TypeError("expected str, not " + typeof path);

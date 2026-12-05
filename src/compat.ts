@@ -4,9 +4,11 @@
 // reproduces what CPython does where JS differs: posixpath, json.dumps with
 // ensure_ascii, str.strip and the \s of re, round(x, 3), sorting by code point.
 //
-// Windows: Python uses ntpath there. This module falls back to node:path.win32
-// for join, normpath and dirname, which is close but not ntpath; untested, as no
-// Windows runs here (open point, docs/design.md, Offen).
+// Windows: Python uses ntpath there. join, normpath and dirname are ported from
+// CPython 3.13's ntpath (node:path.win32.join differs: it normalizes and does not
+// restart at an absolute part, so @~/x and @C:\x imports were never found); the
+// ports run in the suite on every platform, the Windows pick is made by WINDOWS.
+// abspath still goes through win32.resolve.
 import { win32 } from "node:path";
 
 const WINDOWS = process.platform === "win32";
@@ -51,9 +53,8 @@ export function compareCodePoints(a: string, b: string): number {
   return x.length - y.length;
 }
 
-/** os.path.join. */
-export function join(first: string, ...rest: string[]): string {
-  if (WINDOWS) return win32.join(first, ...rest);
+/** posixpath.join. */
+export function posixJoin(first: string, ...rest: string[]): string {
   let path = first;
   for (const part of rest) {
     if (part.startsWith("/")) path = part;
@@ -63,9 +64,8 @@ export function join(first: string, ...rest: string[]): string {
   return path;
 }
 
-/** os.path.normpath. */
-export function normpath(path: string): string {
-  if (WINDOWS) return win32.normalize(path);
+/** posixpath.normpath. */
+export function posixNormpath(path: string): string {
   if (path === "") return ".";
   let initial = path.startsWith("/") ? 1 : 0;
   if (path.startsWith("//") && !path.startsWith("///")) initial = 2;
@@ -82,12 +82,98 @@ export function normpath(path: string): string {
   return joined || ".";
 }
 
-/** os.path.dirname. */
-export function dirname(path: string): string {
-  if (WINDOWS) return win32.dirname(path);
+/** posixpath.dirname. */
+export function posixDirname(path: string): string {
   const head = path.slice(0, path.lastIndexOf("/") + 1);
   return head && head !== "/".repeat(head.length) ? head.replace(/\/+$/, "") : head;
 }
+
+/** ntpath.splitroot (CPython 3.13): [drive, root, rest]. */
+export function ntSplitroot(p: string): [string, string, string] {
+  const norm = p.replaceAll("/", "\\");
+  if (norm.startsWith("\\")) {
+    if (norm[1] === "\\") {
+      // UNC drive, \\server\share or \\?\UNC\server\share
+      const start = norm.slice(0, 8).toUpperCase() === "\\\\?\\UNC\\" ? 8 : 2;
+      const index = norm.indexOf("\\", start);
+      if (index === -1) return [p, "", ""];
+      const index2 = norm.indexOf("\\", index + 1);
+      if (index2 === -1) return [p, "", ""];
+      return [p.slice(0, index2), p.slice(index2, index2 + 1), p.slice(index2 + 1)];
+    }
+    return ["", p.slice(0, 1), p.slice(1)]; // rooted without a drive, \Windows
+  }
+  if (norm[1] === ":") {
+    if (norm[2] === "\\") return [p.slice(0, 2), p.slice(2, 3), p.slice(3)]; // X:\Windows
+    return [p.slice(0, 2), "", p.slice(2)]; // X:Windows
+  }
+  return ["", "", p];
+}
+
+/** ntpath.join: no normalization; an absolute part (with a root) restarts, a part
+ *  on another drive replaces everything. node:path.win32.join does neither. */
+export function ntJoin(first: string, ...rest: string[]): string {
+  let [drive, root, path] = ntSplitroot(first);
+  for (const part of rest) {
+    const [pDrive, pRoot, pPath] = ntSplitroot(part);
+    if (pRoot) {
+      if (pDrive || !drive) drive = pDrive;
+      root = pRoot;
+      path = pPath;
+      continue;
+    }
+    if (pDrive && pDrive !== drive) {
+      if (pDrive.toLowerCase() !== drive.toLowerCase()) {
+        drive = pDrive;
+        root = pRoot;
+        path = pPath;
+        continue;
+      }
+      drive = pDrive; // the same drive in another case
+    }
+    if (path && !"\\/".includes(path[path.length - 1]!)) path += "\\";
+    path += pPath;
+  }
+  // A separator between a UNC drive and a path without a root.
+  if (path && !root && drive && drive[drive.length - 1] !== ":") return drive + "\\" + path;
+  return drive + root + path;
+}
+
+/** ntpath.normpath: slashes become backslashes, "." and empty parts go, ".." eats
+ *  its predecessor, and at a root it is dropped. */
+export function ntNormpath(path: string): string {
+  const [drive, root, rest] = ntSplitroot(path.replaceAll("/", "\\"));
+  const comps = rest.split("\\");
+  for (let i = 0; i < comps.length; ) {
+    if (!comps[i] || comps[i] === ".") comps.splice(i, 1);
+    else if (comps[i] === "..") {
+      if (i > 0 && comps[i - 1] !== "..") comps.splice(--i, 2);
+      else if (i === 0 && root) comps.splice(i, 1);
+      else i++;
+    } else i++;
+  }
+  const prefix = drive + root;
+  if (!prefix && !comps.length) comps.push(".");
+  return prefix + comps.join("\\");
+}
+
+/** ntpath.dirname: ntpath.split's head, the slashes of the input kept. */
+export function ntDirname(path: string): string {
+  const [drive, root, rest] = ntSplitroot(path);
+  let i = rest.length;
+  while (i && !"\\/".includes(rest[i - 1]!)) i--;
+  const head = rest.slice(0, i);
+  return drive + root + (head.replace(/[\\/]+$/, "") || head);
+}
+
+/** os.path.join: ntpath on Windows, posixpath elsewhere. */
+export const join: (first: string, ...rest: string[]) => string = WINDOWS ? ntJoin : posixJoin;
+
+/** os.path.normpath. */
+export const normpath: (path: string) => string = WINDOWS ? ntNormpath : posixNormpath;
+
+/** os.path.dirname. */
+export const dirname: (path: string) => string = WINDOWS ? ntDirname : posixDirname;
 
 /** os.path.abspath; a str only, as os.fspath insists. */
 export function abspath(path: unknown): string {

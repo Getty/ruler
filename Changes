@@ -2,6 +2,15 @@ Revision history for ruler
 
 {{$NEXT}}
 
+1.0.0-rc.1     2026-12-05 03:38:07Z
+  - Release candidate for the getty-next marketplace; 1.0.0 follows after the
+    test round.
+  - ruler uses `@getty/agent-bun-runtime` 0.3.0-rc.1 (exact pin) and its
+    starters, which keep the user's environment (`GETTY_BUN_ORIG_*`).
+  - The test suite runs the SDK's conformance suite (`/testing`) against
+    `dist/hook.js` and `options(argv)` for the five hook events, also
+    through the starter.
+
 0.2.0     2026-12-03 03:47:46Z
   - ruler runs as TypeScript on getty-bun (Bun 1.4.5), Getty's shared
     runtime; it needs no Python, Node.js or Bun of your own.

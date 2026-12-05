@@ -13,7 +13,7 @@ import { join } from "node:path";
 import * as compact from "./compact.js";
 import { MAX_INPUT_BYTES, effectOf, maxInputBytes, options } from "./entry.js";
 import * as log from "./log.js";
-import { ROOT, cleanup, compactionProbe, fakeClock, payloads, replay, tempDir, tree, type Payload } from "./testlib.js";
+import { ROOT, cleanup, emptyBunfig, compactionProbe, fakeClock, payloads, replay, tempDir, tree, type Payload } from "./testlib.js";
 
 afterAll(cleanup);
 
@@ -203,9 +203,10 @@ describe("recorded sessions through the entry", () => {
 });
 
 describe("dist/hook.js on Bun", () => {
+  const config = emptyBunfig();
   function spawn(args: string[], stdin: Uint8Array, env: Record<string, string> = {}) {
     const run = Bun.spawnSync(
-      [process.execPath, "--no-install", "--config=/dev/null", "--no-env-file", join(ROOT, "dist/hook.js"), ...args],
+      [process.execPath, "--no-install", `--config=${config}`, "--no-env-file", join(ROOT, "dist/hook.js"), ...args],
       { stdin, stdout: "pipe", stderr: "pipe", env: { PATH: process.env["PATH"] ?? "/usr/bin:/bin", ...env }, cwd: root },
     );
     return { code: run.exitCode, stdout: run.stdout.toString(), stderr: run.stderr.toString() };

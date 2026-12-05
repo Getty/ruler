@@ -1,7 +1,20 @@
 // Python semantics ruler's files and outputs depend on. Every expected value
 // here was printed by CPython 3.13 (posixpath, json, str.strip, round).
 import { expect, test } from "bun:test";
-import { PyFloat, dirname, dumps, join, normpath, round3, rstrip, strip, compareCodePoints } from "./compat.js";
+import {
+  PyFloat,
+  compareCodePoints,
+  dumps,
+  ntDirname,
+  ntJoin,
+  ntNormpath,
+  posixDirname,
+  posixJoin,
+  posixNormpath,
+  round3,
+  rstrip,
+  strip,
+} from "./compat.js";
 
 test("dumps writes what json.dumps(separators=(',', ':')) writes, ASCII only", () => {
   const entry = {
@@ -55,7 +68,7 @@ test("normpath is posixpath.normpath", () => {
     ["a//b/", "a/b"],
     ["../x", "../x"],
   ];
-  for (const [path, want] of cases) expect([path, normpath(path)]).toEqual([path, want]);
+  for (const [path, want] of cases) expect([path, posixNormpath(path)]).toEqual([path, want]);
 });
 
 test("dirname is posixpath.dirname", () => {
@@ -69,15 +82,70 @@ test("dirname is posixpath.dirname", () => {
     ["/a//b//", "/a//b"],
     ["//a", "//"],
   ];
-  for (const [path, want] of cases) expect([path, dirname(path)]).toEqual([path, want]);
+  for (const [path, want] of cases) expect([path, posixDirname(path)]).toEqual([path, want]);
 });
 
 test("join is posixpath.join: no normalization, an absolute part restarts", () => {
-  expect(join("/h", "")).toBe("/h/");
-  expect(join("/h/", "x")).toBe("/h/x");
-  expect(join("/h", "/abs", "y")).toBe("/abs/y");
-  expect(join("", "x")).toBe("x");
-  expect(join("/h//x", ".claude")).toBe("/h//x/.claude");
+  expect(posixJoin("/h", "")).toBe("/h/");
+  expect(posixJoin("/h/", "x")).toBe("/h/x");
+  expect(posixJoin("/h", "/abs", "y")).toBe("/abs/y");
+  expect(posixJoin("", "x")).toBe("x");
+  expect(posixJoin("/h//x", ".claude")).toBe("/h//x/.claude");
+});
+
+test("ntpath.normpath, as CPython 3.13 prints it", () => {
+  const cases: [string, string][] = [
+    ["", "."],
+    [".", "."],
+    ["/", "\\"],
+    ["C:/a/./b/../c", "C:\\a\\c"],
+    ["C:\\..\\a", "C:\\a"],
+    ["a/../..", ".."],
+    ["\\\\srv\\sh\\a\\..\\b", "\\\\srv\\sh\\b"],
+    ["a//b/", "a\\b"],
+    ["../x", "..\\x"],
+    ["C:a/../..", "C:.."],
+    ["/a/..", "\\"],
+    ["C:", "C:"],
+  ];
+  for (const [path, want] of cases) expect([path, ntNormpath(path)]).toEqual([path, want]);
+});
+
+test("ntpath.dirname, as CPython 3.13 prints it: the slashes of the input stay", () => {
+  const cases: [string, string][] = [
+    ["C:\\a\\b", "C:\\a"],
+    ["C:\\a", "C:\\"],
+    ["C:\\", "C:\\"],
+    ["/a", "/"],
+    ["/a/", "/a"],
+    ["a", ""],
+    ["", ""],
+    ["C:a", "C:"],
+    ["\\\\srv\\sh\\x", "\\\\srv\\sh\\"],
+    ["\\\\srv\\sh", "\\\\srv\\sh"],
+    ["a/b\\c", "a/b"],
+    ["C:/a//b//", "C:/a//b"],
+  ];
+  for (const [path, want] of cases) expect([path, ntDirname(path)]).toEqual([path, want]);
+});
+
+test("ntpath.join, as CPython 3.13 prints it: no normalization, a rooted part restarts", () => {
+  const cases: [string[], string][] = [
+    [["C:\\h", "x"], "C:\\h\\x"],
+    [["C:\\h\\", "x"], "C:\\h\\x"],
+    [["C:\\h", "\\abs", "y"], "C:\\abs\\y"],
+    [["C:\\h", "D:\\abs.md"], "D:\\abs.md"],
+    [["D:\\a\\b", "/home/x"], "D:/home/x"],
+    [["C:\\h", "d:rel"], "d:rel"],
+    [["C:\\h", "c:rel"], "c:\\h\\rel"],
+    [["", "x"], "x"],
+    [["/h", "x"], "/h\\x"],
+    [["C:\\h//x", ".claude"], "C:\\h//x\\.claude"],
+    [["\\\\srv\\sh", "x"], "\\\\srv\\sh\\x"],
+    [["C:", "x"], "C:x"],
+    [["C:\\h", ""], "C:\\h\\"],
+  ];
+  for (const [parts, want] of cases) expect([parts, ntJoin(...(parts as [string, ...string[]]))]).toEqual([parts, want]);
 });
 
 test("strip uses str.isspace, not the JS whitespace set", () => {
