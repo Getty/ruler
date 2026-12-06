@@ -47,10 +47,26 @@ core: remove `paths:`, or move the text into the project's `CLAUDE.md`.
 
 ## Install
 
+You need Claude Code and, on Linux, `git` (Claude Code clones the marketplace with
+it), `curl` or GNU `wget` (the setup downloads Bun with it) and `unzip` (it unpacks
+Bun; `bsdtar` or a full `python3` will do too, which a Debian or Ubuntu desktop
+has). macOS has `curl` and `unzip`; `git` comes with the Xcode Command Line Tools
+(`xcode-select --install`). On a minimal Debian or Ubuntu system:
+
+```sh
+sudo apt-get update && sudo apt-get install git curl unzip
 ```
-/plugin marketplace add Getty/marketplace
+
+In Claude Code, type:
+
+```
+/plugin marketplace add https://github.com/Getty/marketplace.git
 /plugin install ruler@getty
 ```
+
+The first line adds Getty's marketplace under the name `getty`; it works without a
+GitHub account. Then quit Claude Code (`/exit`) and start it again: the next
+session sets ruler up.
 
 Or load it from a checkout, without a marketplace:
 
@@ -63,8 +79,12 @@ plugins; it does not need Python, Node.js or a Bun of your own. The first sessio
 after the install downloads the pinned Bun (about 51 MB; about 103 MB once
 installed) into `~/.getty` (or `$GETTY_HOME`) in a `SessionStart` hook that runs
 in the background. Until that download has finished, ruler does nothing; later
-sessions find Bun in place and start at once. If the download fails, for example offline, Claude Code reports
-that hook as failed and the next session tries again.
+sessions find Bun in place and start at once. If the download fails, for example
+offline, Claude Code reports that hook as failed and the next session tries again.
+The download uses `curl` or GNU `wget`; to unpack it, the first of Info-ZIP
+`unzip`, `bsdtar` or `python3` that works (Debian's `python3-minimal` alone does
+not). If a tool is missing, the hook fails before any download with one
+`getty-bun: ` line that names it.
 
 On Linux and macOS the hooks need `sh`. On Windows they start through
 `hooks/ruler.exe` and `hooks/getty-bun.exe`, a small launcher that reads its
@@ -118,6 +138,8 @@ and reports a failed download with exit code 1.
   the compaction does not depend on it.
 - After a compaction you see ruler's list of files in the message that reports
   the compaction. Claude Code shows the output of every `PreCompact` hook there.
+- On Windows the test suite runs in CI, through Windows PowerShell 5.1 and
+  PowerShell 7; ruler has not yet run in a real Claude Code session on Windows.
 - Measured with `claude -p` and, for `/compact`, in an interactive session. The two
   differ in when Claude Code reports the reloaded files, which is why ruler checks
   at the second event. Automatic compaction in an interactive session has not been
@@ -140,9 +162,11 @@ bun run check-starters
 row. `check-starters` compares the getty-bun starters in `bootstrap/` with a
 fresh render of the agent-bun-runtime template at the pinned `ref` and checks
 `gettyBun` in `package.json` against its schema; it fetches those files from
-GitHub (`--source DIR` reads a local checkout instead). CI runs all of this on
-Ubuntu through simpici (`.cicd/`) in the `oven/bun` image of the pinned Bun,
-and also rebuilds winlaunch and compares every committed `.exe`.
+GitHub (`--source DIR` reads a local checkout instead). CI runs typecheck,
+tests and `check-dist` on Linux, macOS and Windows with the pinned Bun, and
+`check-starters` on Linux. On Linux it also runs `bun run check` through simpici
+(`.cicd/`) in the `oven/bun` image of the pinned Bun, rebuilds winlaunch and
+compares every committed `.exe`.
 
 The fixtures in `t/fixtures/` are hook payloads recorded from real sessions.
 

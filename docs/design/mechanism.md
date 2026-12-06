@@ -197,7 +197,10 @@ kostet jedes `PostToolBatch` und `UserPromptSubmit` einen Bun-Start: unter POSIX
   als Bundle, Bun legt keinen Transpiler-Cache an.
 - **Der getty-bun-Starter** gehört nicht zu rulers Code und folgt dem getty-bun-Vertrag:
   Er startet `uname` und Bun; beim Installieren lädt er Bun aus dem Netz nach `~/.getty`
-  (`GETTY_HOME`) und startet dafür weitere Werkzeuge (curl, flock, unzip, sha256sum …).
+  (`GETTY_HOME`) und startet dafür weitere Werkzeuge (curl oder wget, flock, unzip, bsdtar
+  oder python3, sha256sum …; Liste in `bootstrap/README.md` von agent-bun-runtime). Fehlt
+  eines davon, scheitert die Installation vor jedem Download mit einer `getty-bun: `-Zeile,
+  die es nennt.
   Installiert wird nur im `ensure`-Hook, nie aus rulers Hooks (`run-ready`).
 - Der `ensure`-Hook gibt den Code des Starters weiter, als einziger Hook ohne erzwungenes
   `exit 0` (eigene Entscheidung in k10): Scheitert die Installation (offline, kein
@@ -209,14 +212,14 @@ kostet jedes `PostToolBatch` und `UserPromptSubmit` einen Bun-Start: unter POSIX
 
 Der Wrapper startet `dist/hook.js`, gebaut aus `src/hook.ts`, über den Starter mit
 `claude-code <Event>` als Argumenten. Er ruft `main()` aus
-`@getty/agent-bun-runtime` 0.3.0-rc.1 (von npm, design, *Sprache und
+`@getty/agent-bun-runtime` 0.3.0 (von npm, design, *Sprache und
 Layout*) mit dem Codec `claude-code` und `onFailure: "silent"`.
 `maxInputBytes` gilt vor dem Parsen und kommt deshalb aus argv: `PostToolBatch` 64 MiB,
 `UserPromptSubmit` 16 MiB, `InstructionsLoaded`, `PreCompact` und `SessionStart` 1 MiB,
 jedes andere Event die Vorgabe des SDK (1 MiB). `CLAUDE_PLUGIN_DATA` und `HOME` liest der
 Handler aus `context.env`.
 
-**Ausgabe über den Codec von 0.2.1** (k18). Der Handler sagt, was der Hook auszugeben
+**Ausgabe über den Codec** (seit agent-bun-runtime 0.2.1, k18). Der Handler sagt, was der Hook auszugeben
 hat; der Entry macht daraus einen Effekt des SDK, der Codec schreibt stdout:
 
 - `PreCompact` (N1): Effekt `compaction-instructions`. Der Codec schreibt den Block als

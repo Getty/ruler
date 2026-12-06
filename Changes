@@ -2,6 +2,21 @@ Revision history for ruler
 
 {{$NEXT}}
 
+0.11.0    2026-12-06 06:55:06Z
+  - ruler shares its version with the other plugins of the getty marketplace;
+    this release follows 0.2.0 and carries everything since.
+  - ruler uses agent-bun-runtime 0.3.0 (`@getty/agent-bun-runtime` from npm)
+    and its getty-bun starters. Bun installs on systems without `unzip`: the
+    first of Info-ZIP `unzip`, `bsdtar` or `python3` that works unpacks it.
+    With none of them the install fails before any download, with one
+    `getty-bun: ` line naming them.
+  - Windows: `@~/...` and `@C:\...` imports in CLAUDE.md are found again;
+    path joining follows Python's `ntpath`, as the Python version did.
+  - The test suite runs on Linux, macOS and Windows; ruler has not yet run in
+    a real Claude Code session on Windows.
+  - The README installs from the marketplace's https URL, which needs no
+    GitHub account.
+
 1.0.0-rc.3     2026-12-05 17:47:01Z
   - Beta release candidate for the getty-next marketplace; 1.0.0 follows
     after the beta.

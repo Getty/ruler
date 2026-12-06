@@ -14,5 +14,5 @@ in the same commit; agent, rule, skill and design-only changes get none. Then mo
 to `done` with a note naming the commit hash. A release check reports ready or what
 blocks: tests pass, `{{$NEXT}}` covers every user-visible change since the last stamped
 version, `hooks/*.exe` unchanged or rebuilt from the hub. Push, stamp a version or publish
-only on the user's word: every push to `main` reaches marketplace users. Apply the skills
+only on the user's word: a tag the marketplace names reaches every user. Apply the skills
 above silently.

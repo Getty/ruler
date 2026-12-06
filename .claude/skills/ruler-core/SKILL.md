@@ -23,12 +23,12 @@ Source: the layout table in `docs/design.md`.
 | `hooks/getty-bun` | launcher for `ensure`; passes the starter's exit code through |
 | `hooks/*.exe` | winlaunch build, byte copies (see Traps) |
 | `bootstrap/getty-bun.{sh,ps1}` | getty-bun starters, a render of `getty-bun-install` (skilletor source `agent-bun-runtime`, `vars.bun_version`); never edit |
-| `package.json`, `bun.lock`, `tsconfig.json` | `gettyBun` pin (Bun 1.4.5), SDK `@getty/agent-bun-runtime` exact (`0.2.1`, from npm) |
+| `package.json`, `bun.lock`, `tsconfig.json` | `gettyBun` pin (Bun 1.4.5), SDK `@getty/agent-bun-runtime` exact (`0.3.0`, from npm) |
 | `src/` | `log.ts` event log and marker, `core.ts` core from log and disk, `compact.ts` `PreCompact` block, `restore.ts` gap and context, `handlers.ts` dispatch, `entry.ts`/`hook.ts` entry on the SDK codec; `compat.ts` Python semantics the on-disk format depends on; `*.test.ts` the suite; `check-*.{sh,ts}` drift checks |
 | `dist/hook.js` | committed bundle of `src/hook.ts` |
 | `t/fixtures/` | recorded hook payloads, read by the tests |
 | `winlaunch/` | C source and reproducible build of the Windows launcher |
-| `.cicd/`, `.github/workflows/ci.yml` | CI on Ubuntu: simpici runs `.cicd/*.sh` (Bun checks in `oven/bun`, winlaunch rebuild + `cmp`); job `bun` runs the same checks on setup-bun 1.4.5 |
+| `.cicd/`, `.github/workflows/ci.yml` | CI: job `simpici` on Ubuntu runs `.cicd/*.sh` (Bun checks in `oven/bun`, winlaunch rebuild + `cmp`); job `test` runs typecheck, tests and `check-dist` on setup-bun 1.4.5 on Linux, macOS and Windows (Windows: conformance suite also through PowerShell 7), `check-starters` on Linux |
 | `.claude/rules/` | `paths:` signposts into the design; `.local.*` are installed house rules |
 | `.claude/skills/ruler-remeasure/` | repeating the measurement (developer skill, not part of the plugin) |
 | `Changes` | changelog, CPAN format, `{{$NEXT}}` on top |
@@ -78,9 +78,9 @@ Source: `CLAUDE.md`, `Changes`, commit `ffaaf00`.
   `--signoff` (skill `getty-git-commit-style`). Commits before 2026-11 used type
   prefixes; do not copy them.
 - `Changes`: user-visible changes go under `{{$NEXT}}`; a release stamps that line as
-  `<version>  <UTC timestamp>` (see `0.1.1`). There are no git tags.
-- The plugin version comes from the commit: every push to `main` reaches marketplace
-  users through auto-update. A push to `main` is a release.
+  `<version>  <UTC timestamp>` (see `0.11.0`).
+- A release is tagged `v<version>`; the marketplace entry `ruler@getty` names the tag
+  as its `ref`, and users auto-update to that commit (the manifest has no `version`).
 
 ## Traps
 
@@ -89,9 +89,10 @@ Source: `CLAUDE.md`, `Changes`, commit `ffaaf00`.
   `exitcode 0` (k11, proposed to the hub). Change the source there, rebuild, copy the
   build over every `.exe`; never edit an `.exe`.
 - Windows paths (`hooks/*.exe`, `getty-bun.ps1`, case-folded path comparison, append
-  mode) do not run on Linux; the CI is Ubuntu only. Say which platforms a check ran on.
-- agent-bun-runtime 0.2.1 is on npm: the SDK is the exact `0.2.1` and the skilletor
-  source is pinned to `v0.2.1` (k17 done); there is no `vendor/`.
+  mode) do not run on Linux; CI runs the suite on Windows, never Claude Code or
+  `hooks/*.exe`. Say which platforms a check ran on.
+- The SDK comes from npm, exact `0.3.0`; the skilletor source `agent-bun-runtime` is pinned
+  to the tag `v0.3.0`, which `check-starters` reads; there is no `vendor/`.
 - `t/fixtures/` holds recorded payloads (`t/fixtures/README.md`); never edit by hand.
   `src/testlib.ts` replays them at a moved project path.
 - `claude -p` and the interactive TUI report reloaded files at different moments

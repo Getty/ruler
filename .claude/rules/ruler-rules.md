@@ -56,14 +56,16 @@ write there; none is wired to the AI, the user brings single entries in as cards
 
 ## Hazards
 
-- Every push to `main` is a release: the plugin version comes from the commit and
-  marketplace users auto-update. Nothing is pushed without the user's word.
+- A release is a tag `v<version>` that the marketplace entry `ruler@getty` names as its
+  `ref`; users auto-update to that commit. Nothing is pushed or tagged without the
+  user's word.
 - `winlaunch/` and `hooks/*.exe` are a copy from the windows-developer hub, ahead of it by
   `run powershell` and `exitcode 0` (k11, a proposal); CI fails when a committed `.exe`
   differs from a build of `winlaunch.c`. Changes start there.
 - `bootstrap/getty-bun.*` is a render of `getty-bun-install`; never edit it, re-render.
 - Windows-only paths (`hooks/*.exe`, `getty-bun.ps1`, case-folded paths) run only on
-  Windows, and CI is Ubuntu only: every report names the platforms that ran.
+  Windows; CI runs the suite on Windows but never Claude Code or `hooks/*.exe`: every
+  report names the platforms that ran.
 - A timing or attach change needs a measurement first (card for `ruler-measurer`), and a
   measurement runs real Claude sessions that cost tokens: one run per card.
 - Project files describe the project, never the machine (hostname, RAM, local setup),
