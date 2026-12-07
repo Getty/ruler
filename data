@@ -1,0 +1,26 @@
+---
+claimed_at: 2026-12-07T05:33:18Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-12-07T05:33:18Z
+created: 2026-12-07T05:29:20Z
+id: 21
+priority: low
+started: 2026-12-07T05:29:28Z
+status: done
+tags:
+- docs
+- readme
+title: 'README: intro says ruler asks the summary to leave copies out'
+updated: 2026-12-07T05:33:18Z
+---
+
+Review nit on 3b8f77e (k20): README.md:4 says ruler "keeps copies of them out of the compaction summary". Before k20 the README only said ruler tells/asks the summary to leave them out, and Limits (docs/how-it-works.md) says that can stop working. Reword the intro to e.g. "and asks the compaction summary to leave copies of them out". README only; no other claim changes. Steps: worker edit -> reviewer (bun run check) -> release-manager commit. No push, no tag.
+
+2026-12-07 05:30 README.md intro reworded: 'keeps copies of them out of the compaction summary' -> 'asks the compaction summary to leave copies of them out'; paragraph re-wrapped (max 83 chars). No other file. Check on linux-x64, Bun 1.4.5, scratch HOME/caches: bun install --frozen-lockfile && bun run check -> exit 0; 283 pass, 14 skip (getty-bun-testing conformance skips: input-bound and Windows-only scenarios), 0 fail; dist/ matches; starters ok.
+
+2026-12-07 05:30 README-only reword of the intro (asks, not keeps). Check green on linux-x64: exit 0, 283 pass / 14 skip / 0 fail. Not committed. Next: ruler-reviewer.
+
+2026-12-07 05:32 ruler-reviewer: PASS. README.md only (diff 2+/2-), intro now 'asks the compaction summary to leave copies of them out'; matches src/compact.ts (a request in the PreCompact block) and docs/how-it-works.md (table row PreCompact: 'request not to copy'; Limits: may stop working), neither weaker nor stronger. No other change. Check on linux-x64 (Bun 1.4.5, scratch HOME/caches): bun install --frozen-lockfile && bun run check -> exit 0; typecheck ok; 'Ran 297 tests across 11 files': 283 pass, 14 skip (conformance: over-bound inputs and Windows-only CRLF scenarios), 0 fail; dist/ matches a fresh build; starters ok. Windows and macOS not run here. Also found (outside this card): CLAUDE.md:5 and .claude/skills/ruler-core/SKILL.md:9 still say 'keeps copies of them out of the compaction summary'.
+
+Committed as fdb020a (README.md only; Changes unchanged: the existing README entry under NEXT already covers the README rework).
