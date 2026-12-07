@@ -1,6 +1,9 @@
 Revision history for ruler
 
 {{$NEXT}}
+  - The README is a short first screen (install, first run, links); install
+    details, how it works, limits and development notes moved to
+    docs/install.md, docs/how-it-works.md and docs/development.md.
 
 0.11.0    2026-12-06 06:55:06Z
   - ruler shares its version with the other plugins of the getty marketplace;

@@ -93,7 +93,8 @@ von einem `sh`-Wrapper abgefangen, unter Windows von winlaunch (mechanism, *Hei�
 | `docs/design.md`, `docs/design/` | dieses Design: Einstieg, Mechanismus, Messungen |
 | `.claude/rules/` | Wegweiser mit `paths:` auf die Teile des Designs |
 | `.claude/skills/ruler-remeasure/` | Messung interaktiv wiederholen (Entwickler-Skill, nicht Teil des Plugins) |
-| `README.md` | Was ruler garantiert und was nicht; Abschnitt „Keep the core small“ |
+| `README.md` | Einstieg für Tester: was ruler tut und für wen, Installation, erster Lauf, Links auf die Nutzer-Doku; Abschnitt „Keep the core small“ |
+| `docs/install.md`, `docs/how-it-works.md`, `docs/development.md` | Doku auf Englisch, aus dem README ausgelagert (k20): Voraussetzungen, Checkout, Bun-Download, Windows, Fehlersuche; was ruler garantiert und was nicht (Warum, Abdeckung, Hooks, Grenzen); Tests und CI für Entwickler |
 
 ## Erfolgskriterium
 
