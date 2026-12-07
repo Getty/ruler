@@ -1,8 +1,8 @@
 # ruler
 
 A Claude Code plugin that keeps your project instructions in context across
-compactions, and keeps copies of them out of the compaction summary. It is for you
-if you keep instructions for Claude Code in `CLAUDE.md` or in rules without
+compactions, and asks the compaction summary to leave copies of them out. It is for
+you if you keep instructions for Claude Code in `CLAUDE.md` or in rules without
 `paths:`.
 
 ## Install
