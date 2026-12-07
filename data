@@ -1,0 +1,28 @@
+---
+claimed_at: 2026-12-07T05:47:21Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-12-07T05:47:21Z
+created: 2026-12-07T05:32:40Z
+id: 22
+priority: low
+started: 2026-12-07T05:43:14Z
+status: done
+tags:
+- docs
+title: Align the 'keeps copies out of the summary' claim in plugin.json, CLAUDE.md
+  and ruler-core
+updated: 2026-12-07T05:47:21Z
+---
+
+Found during k21. k21 reworded README.md: ruler asks the compaction summary to leave copies out (src/compact.ts PreCompact request; docs/how-it-works.md Limits: may stop working). Three places still state the stronger claim: .claude-plugin/plugin.json description ("their copies out of the compaction summary", the text the marketplace shows), CLAUDE.md:5, .claude/skills/ruler-core/SKILL.md:9. Decide per file whether to reword; owners per OWNERS (plugin.json ruler-worker, CLAUDE.md main, the skill: check OWNERS / skilletor provenance before editing).
+
+Step: ruler-worker rewords .claude-plugin/plugin.json description; main rewords CLAUDE.md:5 and .claude/skills/ruler-core/SKILL.md:9 (both main per OWNERS, no skilletor provenance). No test pins the description (grep over t/).
+
+2026-12-07 05:43 ruler-worker: plugin.json description reworded to 'asks the compaction summary to leave copies of them out' (README wording). No test, design or README text quotes the description; design.md Erfolgskriterium (no copy in summary) is the goal, not a claim, left as is. Running check.
+
+2026-12-07 05:44 ruler-worker step done: .claude-plugin/plugin.json description now 'Keeps CLAUDE.md and the rules without paths in context across every compaction, and asks the compaction summary to leave copies of them out.' (same wording as README). JSON parses. No test, design or README text quotes the description. Check: bun install --frozen-lockfile && bun run check, Bun 1.4.5, Linux x86_64, scratch HOME/caches: exit 0; typecheck ok, 283 pass / 14 skip / 0 fail (skips: CRLF scenarios Windows-only, two over-bound input sizes), check-dist ok, check-starters ok. Tree at the run also held main's CLAUDE.md and ruler-core SKILL.md edits. Not committed.
+
+ruler-reviewer (note entered by main): PASS. Diff is exactly .claude-plugin/plugin.json (description), CLAUDE.md:5, .claude/skills/ruler-core/SKILL.md:10, all with the README.md:4 wording. JSON parses; no test pins the description (src/starter.test.ts:305 checks only name, license, no version). docs/design.md intro/Erfolgskriterium are goals, docs/how-it-works.md:9-10 is qualified by its Limits, Changes:79 is history: all stay. Check by reviewer: bun install --frozen-lockfile && bun run check, Bun 1.4.5, scratch HOME, Linux x86_64 only: exit 0, typecheck ok, 283 pass / 14 skip / 0 fail, check-dist ok, check-starters ok. Windows/macOS not run. Outside this card: the marketplace catalog entry for ruler carries its own copy of the old description; the marketplace text does not come from plugin.json.
+
+Committed as f311a72; Changes untouched (wording fix, same as fdb020a; no behavior change).
