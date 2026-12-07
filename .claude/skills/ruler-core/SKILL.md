@@ -7,7 +7,7 @@ description: Use when working in ruler, the Claude Code plugin that keeps CLAUDE
 
 ruler is a Claude Code plugin (`ruler@getty` in the Getty marketplace). It keeps the
 *core* (the instruction files Claude Code loads at session start) in context across
-every compaction, and keeps copies of them out of the compaction summary. Spec:
+every compaction, and asks the compaction summary to leave copies of them out. Spec:
 `docs/design.md` (German); how it works: `docs/design/mechanism.md`; what was
 measured: `docs/design/measurements.md`. Source: `CLAUDE.md`, `README.md`.
 

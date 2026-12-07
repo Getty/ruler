@@ -2,7 +2,7 @@
 
 Claude Code plugin for the Getty marketplace. It keeps the **core** — the
 instruction files Claude Code loads at session start — in context across every
-compaction, and keeps copies of them out of the compaction summary.
+compaction, and asks the compaction summary to leave copies of them out.
 
 **[docs/design.md](docs/design.md) is the spec** — problem, scope, success
 criterion. It is written in German: *Kern* = core, *Baustein* = building block,
