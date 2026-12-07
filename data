@@ -1,0 +1,26 @@
+---
+claimed_at: 2026-12-07T04:09:21Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-12-07T04:09:21Z
+created: 2026-12-07T04:01:25Z
+id: 20
+priority: medium
+started: 2026-12-07T04:01:32Z
+status: done
+tags:
+- docs
+- readme
+title: 'README: first screen for testers, move the bulk into docs/'
+updated: 2026-12-07T04:09:21Z
+---
+
+From the brief "README ergonomics" (agent-developer docs/briefs, 2026-12-07). Reader: someone landing on the GitHub page who wants to use ruler. First screen (~40 lines): what it does and for whom, Install (tested lines verbatim, https URL), first run, a short "More" list linking deeper docs. Move bulk (Why, What is covered, install details/Bun download/Windows, How it works, Limits, Tests) into English files under docs/, linked from the README; nothing deleted, no claim weakened or sharpened, install lines verbatim. Keep docs/design.md true (its file table names README sections). Steps: worker edit -> reviewer check (bun run check) -> release-manager commit with Changes entry under {{$NEXT}}. No push, no tag.
+
+2026-12-07 04:02 Started: no test pins README text (only a fake p/README in src/core.test.ts). Plan: README first screen + 'Keep the core small'; bulk to docs/install.md, docs/how-it-works.md, docs/development.md; design.md file table gets rows.
+
+2026-12-07 04:04 README 175 -> 66 lines: intro, Install, First run, More (first screen ends at line 46), Keep the core small, License. Moved verbatim: Why, What is covered, How it works (hooks table, timing, fail-open), Limits -> docs/how-it-works.md; install requirements, --plugin-dir, Bun download, Windows, troubleshooting -> docs/install.md; Tests/CI -> docs/development.md. docs/design.md file table: README row adjusted, row for the three new docs added. All relative links and anchors checked by a one-off script. No test pins README text. bun install --frozen-lockfile && bun run check on Linux x64, Bun 1.4.5, scratch HOME: exit 0, 283 pass, 14 skip, 0 fail; check-dist and check-starters ok. Not committed.
+
+2026-12-07 04:07 Review (ruler-reviewer): PASS. Files: README.md, docs/design.md, docs/install.md, docs/how-it-works.md, docs/development.md (uncommitted, docs only, no code). Check: bun install --frozen-lockfile && bun run check, Bun 1.4.5 (getty-bun slot), scratch HOME/caches/TMPDIR, Linux x64 only: exit 0, 283 pass, 14 skip (Windows-only CRLF and maxInputBytes over suite cap), 0 fail; check-dist and check-starters ok; tree unchanged after. Every old README sentence found verbatim in README or docs/*.md (script); install lines verbatim, https URL, no short form; all relative links and anchors resolve; design table rows 96/97 match the layout; measurements.md:220/234 still true. Nits, not blocking: how-it-works.md:3-14 and :75-76 restate README First run (README.md:33-37); design.md:97 calls docs/development.md 'Nutzer-Doku' though it is developer docs. Windows not run here. Next: ruler-release-manager commit with Changes entry.
+
+2026-12-07 04:09 Committed as 3b8f77e (Changes entry under {{$NEXT}}); not pushed, not tagged.
