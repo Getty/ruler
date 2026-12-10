@@ -1,0 +1,30 @@
+---
+claimed_at: 2026-12-10T06:40:58Z
+claimed_by: ruler-release-manager
+class: standard
+completed: 2026-12-10T06:40:58Z
+created: 2026-12-10T06:30:44Z
+id: 27
+priority: high
+started: 2026-12-10T06:31:00Z
+status: done
+tags:
+- fixtures
+- privacy
+title: Neutralize personal paths in the recorded fixtures
+updated: 2026-12-10T06:41:04Z
+---
+
+Hub brief 2026-12-10 (hostnames and release): no host names, users, IPs or personal paths in a public repo. Hits: the recorded fixtures t/fixtures/*.jsonl carry the home path and the Claude Code project folder of the recording user (cwd, transcript_path), and manual-compact.jsonl:12 names the git user and email in the recorded summary; src/testlib.ts:14 has the same project-folder path. Replace consistently: home /home/<user> -> /home/user, project folder segment -home-<user>- -> -home-user-, the summary sentence -> user and user@example.com. Done when git grep finds 0 hits and bun run check is green. No history rewrite.
+
+Step 1 (parallel): ruler-measurer rewrites t/fixtures/*.jsonl, ruler-worker rewrites src/testlib.ts RECORDED. Same mapping in both.
+
+Fixtures rewritten (measurer): /home/getty->/home/user, -home-getty-> -home-user-, git-user sentence in manual-compact.jsonl neutralized; all lines parse as JSON; target grep 0 hits; bun run check: 283 pass, 14 skip, 0 fail, dist and starters ok (Linux).
+
+Step 1 done: fixtures (ruler-measurer) and src/testlib.ts (ruler-worker) rewritten, 0 hits left except authorship in plugin.json/LICENSE; check green on Linux per both reports. Next: ruler-reviewer.
+
+2026-12-10 06:35 Review (ruler-reviewer): CHANGES NEEDED, one doc finding. Checked: src/testlib.ts and t/fixtures/{startup,resume-manual-compact,manual-compact,auto-compact}.jsonl. Applying the 3 mappings to the HEAD fixtures gives the new files byte for byte (cmp); line counts unchanged; every JSONL line parses; RECORDED in testlib.ts prefixes all 147 moved payload strings. git grep for the personal terms: only authorship in .claude-plugin/plugin.json:5-6 and LICENSE:1; no 10/8, 172.16/12, 192.168/16 IPs. Check run by reviewer on Linux x64 only (Bun 1.4.5, scratch HOME/caches/TMPDIR): bun install --frozen-lockfile && bun run check exit 0; 283 pass, 14 skip, 0 fail; check-dist ok; check-starters ok. Skips: CRLF scenarios (10, Windows-only) and maxInputBytes over 8 MiB for PostToolBatch/UserPromptSubmit (4). Finding (owner ruler-measurer): t/fixtures/README.md:10 and :17-18 say payloads are verbatim and 'Everything else is as recorded'; that is now untrue. Add one sentence naming the replacement (home dir -> /home/user, project-folder segment -> -home-user-, git name/email in the manual-compact summary -> user / user@example.com, k27). Note for main, not blocking: .claude/agents/ruler-measurer.md:17 says new payloads go in 'as recorded'; future recordings would bring the home path back unless the measurer brief and skill ruler-remeasure say to neutralize them.
+
+2026-12-10 06:37 Re-review (ruler-reviewer): APPROVE. Files: src/testlib.ts, t/fixtures/{startup,resume-manual-compact,manual-compact,auto-compact}.jsonl, t/fixtures/README.md; nothing else changed, no untracked files. README: 'verbatim' gone from line 10; lines 17-21 name the k27 neutralization (home dir -> /home/user, project-folder segment -> -home-user-, git name/email in the manual-compact summary -> user / user@example.com) and match the diff; no personal name, home path or email in it. Fixtures re-verified: the two path mappings applied to HEAD give startup, resume-manual-compact and auto-compact byte for byte; manual-compact differs only by the name/email on line 12. Personal-term git grep: only authorship in .claude-plugin/plugin.json:5-6 and LICENSE:1. Check run by the reviewer on Linux x64 only (Bun 1.4.5 from the getty runtime slot, scratch HOME/XDG_CACHE_HOME/BUN_INSTALL_CACHE_DIR/TMPDIR): bun install --frozen-lockfile && bun run check exit 0; 283 pass, 14 skip, 0 fail across 11 files; check-dist ok; check-starters ok. Skips: CRLF scenarios (10, Windows-only) and inputs over maxInputBytes for PostToolBatch/UserPromptSubmit (4, larger than the 8 MiB the suite sends). Not run here: macOS or Windows. Ready for ruler-release-manager.
+
+2026-12-10 06:41 Committed as db8d605
