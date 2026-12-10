@@ -7,7 +7,7 @@ model `claude-haiku-4-5`), in a throwaway project holding a `CLAUDE.md` with one
 started:
 
 ```json
-{"t_ms": 0.0, "payload": { ...stdin of the hook, verbatim... }}
+{"t_ms": 0.0, "payload": { ...stdin of the hook... }}
 ```
 
 `t_ms` is the start of the hook process relative to the first one in the file.
@@ -15,7 +15,10 @@ started:
 whether Claude Code waits for it.
 
 Shortened, and marked as such in place: the file content in `tool_response` of
-`PostToolUse` and `PostToolBatch`. Everything else is as recorded.
+`PostToolUse` and `PostToolBatch`. Neutralized on 2026-12-10 (k27): the recording
+user's home directory became `/home/user`, the encoded project-folder segment
+`-home-user-`, and the git user's name and email in the `manual-compact` summary
+`user` / `user@example.com`. Everything else is as recorded.
 
 | File | Session |
 |---|---|

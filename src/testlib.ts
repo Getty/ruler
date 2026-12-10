@@ -11,7 +11,7 @@ export const FIXTURES = join(ROOT, "t", "fixtures");
 
 // Where the recorded project lived; the parent directory held instructions too.
 export const RECORDED =
-  "/tmp/claude-1000/-home-getty-dev-ruler/dba53873-9445-4999-b543-ce545bff5829/scratchpad";
+  "/tmp/claude-1000/-home-user-dev-ruler/dba53873-9445-4999-b543-ce545bff5829/scratchpad";
 export const PROJECT = RECORDED + "/probe";
 
 export type Payload = Record<string, unknown>;
