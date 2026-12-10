@@ -1,0 +1,34 @@
+---
+claimed_at: 2026-12-10T03:47:54Z
+claimed_by: ruler-worker
+class: standard
+completed: 2026-12-10T03:47:49Z
+created: 2026-12-10T03:33:18Z
+id: 24
+priority: high
+started: 2026-12-10T03:33:58Z
+status: done
+tags:
+- runtime
+- release
+title: Move ruler to @getty/agent-bun-runtime 0.3.3
+updated: 2026-12-10T03:47:54Z
+---
+
+Consumer brief 2026-12-10 (agent-developer). Steps: (1) main: skilletor source agent-bun-runtime ref v0.3.3, skilletor sync --scope project; (2) ruler-worker: package.json + bun.lock exact 0.3.3 (npm integrity), bootstrap/getty-bun.* from the v0.3.3 render, rebuild dist/, design/README/ruler-core version lines, bun run check green; (3) ruler-reviewer: check; (4) ruler-measurer: one hook run with real Claude Code -p (haiku, isolated HOME/CLAUDE_CONFIG_DIR/GETTY_HOME), no fixture; (5) ruler-release-manager: one local commit on main, Changes entry. No push, no tag.
+
+Step 1 done (main): .claude/skilletor.json ref v0.3.3, skilletor sync --scope project (tag commit 0199e1b); ruler-core and CLAUDE.md name 0.3.3. Step 2 (ruler-worker) now.
+
+ruler-worker: package.json + bun.lock on @getty/agent-bun-runtime 0.3.3 (lock integrity equals npm's sha512-tLqvv...); bootstrap/getty-bun.{sh,ps1} copied from the v0.3.3 render (cmp equal); dist/hook.js rebuilt with Bun 1.4.5 (SDK writeFd output, PreToolUse placement). Next: doc version lines, then the full check.
+
+Step 2 done (ruler-worker), not committed. package.json devDependency @getty/agent-bun-runtime 0.3.3, bun.lock via bun install (integrity equals npm's sha512-tLqvv...mBmQ==); bootstrap/getty-bun.{sh,ps1} byte copies of the v0.3.3 render; dist/hook.js rebuilt (SDK writes via write(2), PreToolUse placement). Docs: design.md layout/version lines to 0.3.3 (0.11.0 on 0.3.0 kept historical); mechanism.md SDK 0.3.3, starter's distribution-unzip fallback since 0.3.1 (apt-get/dpkg-deb, dnf/rpmkeys/rpm2archive, a second network source), SDK output path since 0.3.3; docs/install.md same fallback and the install command in the failure line. Check (Linux x64, Bun 1.4.5, scratch HOME/caches): bun install --frozen-lockfile && bun run check exit 0: typecheck ok, bun test 283 pass / 14 skip / 0 fail (all skips in src/conformance.test.ts: 10 CRLF scenarios off Windows, 4 inputs over the suite's 8 MiB send cap), check-dist ok, check-starters ok at v0.3.3. Not run: macOS, Windows, real Claude Code (step 4).
+
+ruler-reviewer, step 3: SEND BACK (doc fixes only; code and check fine). Reviewer ran bun install --frozen-lockfile && bun run check on Linux x64 (Bun 1.4.5, scratch HOME): exit 0; bun test 283 pass / 14 skip / 0 fail (all skips in src/conformance.test.ts); check-dist ok; check-starters ok at v0.3.3. Pins, render, dist, fail-open verified. Fix: (1) mechanism.md and install.md promise the distro package command for every missing tool; the starter gives it only for a missing fetcher or extractor (ADR 0016). (2) mechanism.md: 'Claude Code reads hook stdout from a pipe' needs date/version/source or a ruler-side argument. Nits: line width mechanism.md:203; install.md omits apt's own package lists.
+
+ruler-measurer, step 4: smoke run passed. Claude Code 2.1.341, claude -p, haiku, Linux x64, isolated HOME/CLAUDE_CONFIG_DIR/GETTY_HOME, plugin from a copy of the uncommitted tree. ensure installed Bun 1.4.5 cold in ~5.5 s; SessionStart/InstructionsLoaded hooks skipped during the cold install (designed fail-open); UserPromptSubmit x3, PostToolBatch x2, PreCompact:manual (plain-text stdout), SessionStart:compact, InstructionsLoaded:compact all exit 0; marker returned before and after /compact. Credentials copy shredded, scratch removed, no fixture written.
+
+Review fixes (docs only): mechanism.md Fehlerverhalten and docs/install.md troubleshooting now say the distro install command ends the failure line only when the downloader (curl/wget) or the unpacker is missing (ADR 0016 'Without a fetcher or an extractor'); flock/perl, mktemp, sha256sum/shasum get none; paragraph rewrapped. mechanism.md TS-Entry: Claude Code pipe claim dropped, argued from ruler's side instead (sh wrapper redirects nothing, winlaunch passes its own std handles to the child, src/log.ts appends with node:fs writeSync). install.md: the unzip fallback may first fetch apt's package lists. Check re-run (Linux x64, Bun 1.4.5, scratch HOME/caches): exit 0; typecheck ok, bun test 283 pass / 14 skip / 0 fail (same 14 skips in src/conformance.test.ts), check-dist ok, check-starters ok at v0.3.3. Line ~180 skill citation untouched (k25).
+
+ruler-reviewer, round 2: PASS. Tree vs round 1: git diff HEAD --stat shows the same counts for skilletor.json, ruler-core, both starters, bun.lock, dist/hook.js, design.md, package.json; only CLAUDE.md, docs/design/mechanism.md and docs/install.md changed. Check run by reviewer, Linux x64 only, Bun 1.4.5, fresh scratch HOME/BUN_INSTALL_CACHE_DIR/XDG_CACHE_HOME/TMPDIR: bun install --frozen-lockfile && bun run check exit 0; typecheck ok; bun test 283 pass / 14 skip / 0 fail (all skips src/conformance.test.ts: 10 CRLF off Windows, 4 over the 8 MiB send cap); check-dist ok; check-starters ok at v0.3.3. Not run: macOS, Windows, real Claude Code (step 4). New texts verified: mechanism Fehlerverhalten package-command hint only for missing fetcher or extractor matches getty-bun.sh (need_tools: flock/perl, mktemp, sha256sum/shasum lines carry no hint; hint at the fetcher/extractor and fallback-failure lines) and ADR 0016; unzip fallback order (fetch first, fail with the line only when that does not work) matches. TS-Entry paragraph: sh wrapper redirects nothing; winlaunch.c:315-319 passes its own std handles (STARTF_USESTDHANDLES, inherit TRUE); src/log.ts appends with node:fs writeSync; the undated Claude Code fact is gone. install.md matches the starter and ADR 0016 (package lists only when none usable). Fail open unchanged: hooks/, hooks.json, src/ untouched. Remaining nits, not blocking: install.md 'fails before any download' is loose when the unzip fallback fails after apt/dnf already downloaded (it is still before Bun's download); round-1 optional nits on dnf's /var/tmp entries and the 0.3.3 Windows job object not taken up. mechanism.md ~180 citation is k25.
+
+Committed as 51abbff on main (local, not pushed): agent-bun-runtime 0.3.3, starters, dist, docs, Changes entry.
