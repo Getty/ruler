@@ -1,6 +1,8 @@
 Revision history for ruler
 
 {{$NEXT}}
+
+0.11.1    2026-12-10 06:40:49Z
   - The README is a short first screen (install, first run, links); install
     details, how it works, limits and development notes moved to
     docs/install.md, docs/how-it-works.md and docs/development.md.
