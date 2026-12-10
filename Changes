@@ -4,6 +4,12 @@ Revision history for ruler
   - The README is a short first screen (install, first run, links); install
     details, how it works, limits and development notes moved to
     docs/install.md, docs/how-it-works.md and docs/development.md.
+  - ruler uses agent-bun-runtime 0.3.3 and its getty-bun starters. Without
+    an unpacker, Debian, Ubuntu and, when not root, Fedora and RHEL fetch
+    `unzip` from the distribution's package; where that is not possible, the
+    failure line ends with the install command, also when no downloader is
+    there. On Windows Bun runs in a job object that ends with PowerShell.
+    Hook output is written to stdout and stderr without `Bun.write`.
 
 0.11.0    2026-12-06 06:55:06Z
   - ruler shares its version with the other plugins of the getty marketplace;

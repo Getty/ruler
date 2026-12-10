@@ -18,9 +18,9 @@ the skill `ruler-remeasure`.
 session (which found and fixed a duplicate re-attach after `/compact`); README and
 marketplace entry (`ruler@getty`) are there. Open: interactive auto-compaction and
 forced-gap runs, see design, *Offen*. 2026-12-06: release 0.11.0; ruler runs as
-TypeScript on getty-bun (`@getty/agent-bun-runtime` exactly `0.3.0` from npm, skills ref
-`v0.3.0`), Python is gone. CI runs on Linux, macOS and Windows; a run in a real Claude
-Code session on Windows is still open.
+TypeScript on getty-bun, Python is gone. 2026-12-10: `@getty/agent-bun-runtime`
+exactly `0.3.3` from npm, skills ref `v0.3.3` (not yet released). CI runs on Linux,
+macOS and Windows; a run in a real Claude Code session on Windows is still open.
 Update this paragraph when that changes.
 
 ## Rules

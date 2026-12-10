@@ -326,8 +326,29 @@ function describe(cause) {
 }
 
 // node_modules/@getty/agent-bun-runtime/dist/output.js
+import { writeSync } from "fs";
+async function writeFd(fd, bytes) {
+  let offset = 0;
+  let wait = 1;
+  while (offset < bytes.byteLength) {
+    let written = 0;
+    try {
+      written = writeSync(fd, bytes, offset, bytes.byteLength - offset);
+    } catch (error) {
+      if (error.code !== "EAGAIN")
+        throw error;
+    }
+    if (written > 0) {
+      offset += written;
+      wait = 1;
+    } else {
+      await Bun.sleep(wait);
+      wait = Math.min(wait * 2, 50);
+    }
+  }
+}
 async function writeStdout(bytes) {
-  await Bun.write(Bun.stdout, bytes);
+  await writeFd(1, bytes);
 }
 async function writeOutput(output, write = writeStdout) {
   if (output.byteLength === 0)
@@ -397,7 +418,7 @@ async function report(writeError, error) {
   } catch {}
 }
 async function writeStderr(text) {
-  await Bun.write(Bun.stderr, text);
+  await writeFd(2, new TextEncoder().encode(text));
 }
 function describeValue(value) {
   if (typeof value === "string")
@@ -421,6 +442,7 @@ var EVENTS = {
     placement: "prompt-input"
   },
   PreToolUse: {
+    placement: "tool-result",
     tool: true
   },
   PostToolUse: {
@@ -1051,7 +1073,7 @@ function add(core, seen, path) {
 }
 
 // src/log.ts
-import { closeSync, mkdirSync, openSync, readFileSync as readFileSync2, readdirSync as readdirSync2, renameSync, statSync as statSync2, unlinkSync, writeSync, writeFileSync } from "fs";
+import { closeSync, mkdirSync, openSync, readFileSync as readFileSync2, readdirSync as readdirSync2, renameSync, statSync as statSync2, unlinkSync, writeSync as writeSync2, writeFileSync } from "fs";
 var MAX_AGE = 7 * 24 * 3600;
 var ID = /^[A-Za-z0-9_-]{1,128}$/;
 function validId(sessionId) {
@@ -1074,7 +1096,7 @@ function append(data, sessionId, entry) {
 `, "utf8");
   const fd = openSync(path, "a", 384);
   try {
-    writeSync(fd, line);
+    writeSync2(fd, line);
   } finally {
     closeSync(fd);
   }

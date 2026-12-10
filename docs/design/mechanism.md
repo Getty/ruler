@@ -200,7 +200,16 @@ kostet jedes `PostToolBatch` und `UserPromptSubmit` einen Bun-Start: unter POSIX
   (`GETTY_HOME`) und startet dafür weitere Werkzeuge (curl oder wget, flock, unzip, bsdtar
   oder python3, sha256sum …; Liste in `bootstrap/README.md` von agent-bun-runtime). Fehlt
   eines davon, scheitert die Installation vor jedem Download mit einer `getty-bun: `-Zeile,
-  die es nennt.
+  die es nennt. Nur wenn der Downloader (curl, wget) oder der Entpacker fehlt, endet
+  diese Zeile bei einer bekannten Distribution mit deren Paketbefehl (seit 0.3.1, ADR 0016
+  der Runtime: „Without a fetcher or an extractor“); fehlen `flock` (macOS: `perl`),
+  `mktemp` oder `sha256sum`/`shasum`, nennt sie keinen. Fehlt nur der Entpacker, holt sich
+  der Starter in der apt-Familie (Debian, Ubuntu) und, außer als root, in der dnf-Familie
+  (Fedora, RHEL) zuerst Info-ZIP `unzip` aus dem Paket der Distribution, signaturgeprüft
+  und ohne root, in sein Staging-Verzeichnis unter `~/.getty` und entfernt es mit diesem;
+  dafür startet er `apt-get` und `dpkg-deb` beziehungsweise `dnf`, `rpmkeys`,
+  `rpm2archive` und `tar`, und es kommt eine zweite Quelle im Netz hinzu, die Paketquellen
+  der Distribution. Erst wenn das nicht geht, scheitert die Installation mit der Zeile.
   Installiert wird nur im `ensure`-Hook, nie aus rulers Hooks (`run-ready`).
 - Der `ensure`-Hook gibt den Code des Starters weiter, als einziger Hook ohne erzwungenes
   `exit 0` (eigene Entscheidung in k10): Scheitert die Installation (offline, kein
@@ -212,7 +221,7 @@ kostet jedes `PostToolBatch` und `UserPromptSubmit` einen Bun-Start: unter POSIX
 
 Der Wrapper startet `dist/hook.js`, gebaut aus `src/hook.ts`, über den Starter mit
 `claude-code <Event>` als Argumenten. Er ruft `main()` aus
-`@getty/agent-bun-runtime` 0.3.0 (von npm, design, *Sprache und
+`@getty/agent-bun-runtime` 0.3.3 (von npm, design, *Sprache und
 Layout*) mit dem Codec `claude-code` und `onFailure: "silent"`.
 `maxInputBytes` gilt vor dem Parsen und kommt deshalb aus argv: `PostToolBatch` 64 MiB,
 `UserPromptSubmit` 16 MiB, `InstructionsLoaded`, `PreCompact` und `SessionStart` 1 MiB,
@@ -247,6 +256,14 @@ hat; der Entry macht daraus einen Effekt des SDK, der Codec schreibt stdout:
   Zwischenlösung bis k18 (Option `held`: nichts schreiben, Markierung stehen lassen, der
   nächste Prompt reicht nach) ist entfernt.
 - Alles andere: `no-decision`, leeres stdout.
+
+Das SDK schreibt stdout und stderr seit 0.3.3 mit write(2) an der Position des
+Deskriptors und wartet bei einer vollen nicht-blockierenden Pipe, bis der Leser abnimmt;
+bis 0.3.2 schrieb es mit `Bun.write`, das ab 4 KB in eine zum Anhängen geöffnete Datei
+NUL-Bytes einfügte (`Changes` von agent-bun-runtime 0.3.3). ruler selbst lenkt keine
+Ausgabe des Entry in eine Datei: Der `sh`-Wrapper leitet nichts um, winlaunch gibt dem
+Kindprozess seine eigenen Std-Handles weiter, und das Log schreibt `src/log.ts` mit
+`writeSync` aus `node:fs`, nicht mit `Bun.write`.
 
 Geprüft mit `bun test` (`src/entry.test.ts`, `src/starter.test.ts`) auf Linux mit Bun
 1.4.5: Für jede aufgezeichnete Session, auch mit erzwungenem Fehlbestand, schreibt der
