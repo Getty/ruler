@@ -1,0 +1,19 @@
+---
+claimed_at: 2026-12-10T06:41:20Z
+claimed_by: ruler-release-manager
+class: standard
+completed: 2026-12-10T06:41:20Z
+created: 2026-12-10T06:39:38Z
+id: 29
+priority: high
+started: 2026-12-10T06:41:20Z
+status: done
+tags:
+- release
+title: Stamp 0.11.1
+updated: 2026-12-10T06:41:20Z
+---
+
+Hub brief 2026-12-10: stamp 0.11.1 after k27. Changes {{$NEXT}} -> 0.11.1 with UTC timestamp in the format of 0.11.0; no version field in any manifest (the marketplace ref is the tag). CLAUDE.md status updated by main. Local commit only; push and tag v0.11.1 stay with the hub session after CI.
+
+2026-12-10 06:41 Committed as ecdf575
