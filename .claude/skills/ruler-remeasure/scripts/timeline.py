@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Print what happened around a compaction in a session transcript.
 
-usage: timeline.py [transcript.jsonl]   (default: newest transcript of the cwd's project)
+usage: timeline.py [transcript.jsonl]   (default: newest transcript of the cwd's project
+       under $CLAUDE_CONFIG_DIR, else ~/.claude)
 
 One line per prompt, hook attachment, instructions attachment and compaction, with
 the time. A `hook_additional_context` that carries "re-attached by ruler" is ruler
@@ -15,7 +16,8 @@ import sys
 
 def newest():
     slug = os.getcwd().replace("/", "-").replace(".", "-").replace("_", "-")
-    files = glob.glob(os.path.expanduser("~/.claude/projects/%s/*.jsonl" % slug))
+    config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    files = glob.glob(os.path.join(config, "projects", slug, "*.jsonl"))
     if not files:
         sys.exit("no transcript for " + os.getcwd())
     return max(files, key=os.path.getmtime)
