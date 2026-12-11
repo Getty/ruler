@@ -178,7 +178,9 @@ gleich nach `/compact` endet (Messung 8, Lauf B), öffnet den Vorfilter für jed
 des Plugins, bis sie geprüft oder nach 7 Tagen von `prune` entfernt ist. Bis dahin
 kostet jedes `PostToolBatch` und `UserPromptSubmit` einen Bun-Start: unter POSIX ~20 ms
 (Messung 8); unter Windows zusätzlich einen PowerShell-Start je Hook (laut Skill
-`getty-bun` ~350–720 ms, für ruler nicht gemessen).
+`getty-bun-integration`, `references/paths-platforms.md`: der Starter kostet in CI
+348–522 ms über Bun allein, ein PowerShell-Start auf einem Desktop ~720 ms; für ruler
+nicht gemessen).
 
 ## Fehlerverhalten
 
