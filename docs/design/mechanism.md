@@ -212,6 +212,10 @@ nicht gemessen).
   dafür startet er `apt-get` und `dpkg-deb` beziehungsweise `dnf`, `rpmkeys`,
   `rpm2archive` und `tar`, und es kommt eine zweite Quelle im Netz hinzu, die Paketquellen
   der Distribution. Erst wenn das nicht geht, scheitert die Installation mit der Zeile.
+  Seit 0.3.4 (2026-12-11, `Changes` der Runtime; auf Linux nur durch `bun run check`
+  geprüft, nicht gegen eine Weiterleitung oder Git Bash ohne `uname`): Fehlt `uname` unter
+  Git Bash, nennt `getty-bun.sh` das in seiner Zeile, und beide Starter folgen von jeder
+  https-URL, auch dem Standard-Mirror (GitHub), nur https-Weiterleitungen.
   Installiert wird nur im `ensure`-Hook, nie aus rulers Hooks (`run-ready`).
 - Der `ensure`-Hook gibt den Code des Starters weiter, als einziger Hook ohne erzwungenes
   `exit 0` (eigene Entscheidung in k10): Scheitert die Installation (offline, kein
@@ -223,7 +227,7 @@ nicht gemessen).
 
 Der Wrapper startet `dist/hook.js`, gebaut aus `src/hook.ts`, über den Starter mit
 `claude-code <Event>` als Argumenten. Er ruft `main()` aus
-`@getty/agent-bun-runtime` 0.3.3 (von npm, design, *Sprache und
+`@getty/agent-bun-runtime` 0.3.4 (von npm, design, *Sprache und
 Layout*) mit dem Codec `claude-code` und `onFailure: "silent"`.
 `maxInputBytes` gilt vor dem Parsen und kommt deshalb aus argv: `PostToolBatch` 64 MiB,
 `UserPromptSubmit` 16 MiB, `InstructionsLoaded`, `PreCompact` und `SessionStart` 1 MiB,
