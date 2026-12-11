@@ -74,3 +74,9 @@ jobs:
       - name: Starters against a fresh render
         if: matrix.os == 'ubuntu-latest'
         run: bun run check-starters
+
+      # Python 3 for the ruler-remeasure script test; the runner fails when it is missing.
+      # Not on Windows: the script is POSIX-only (the skill needs tmux).
+      - name: ruler-remeasure script test
+        if: runner.os != 'Windows'
+        run: bun run check-remeasure

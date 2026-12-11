@@ -22,7 +22,7 @@ only paths explicitly mapped to `main` in `OWNERS`; cards cover other agent work
 ## Check and commits
 
 `bun install --frozen-lockfile && bun run check` (typecheck, `bun test`, `dist/` and
-starter drift) is the check; a card is done only on a passing run by `ruler-reviewer`,
+starter drift, the ruler-remeasure script test, which needs python3) is the check; a card is done only on a passing run by `ruler-reviewer`,
 because the suite replays recorded sessions and is the only proof that every hook path
 still exits 0 (`ensure` passes the starter's code through). Run Bun with `HOME` and its
 caches in a scratch dir. Before assignment and review, look up every touched or planned

@@ -9,8 +9,9 @@
   "scripts": {
     "build": "bun build --target=bun --outdir=dist src/hook.ts",
     "check-dist": "sh src/check-dist.sh",
+    "check-remeasure": "bun src/check-remeasure.ts",
     "check-starters": "bun src/check-starters.ts",
-    "check": "bun run typecheck && bun run test && bun run check-dist && bun run check-starters",
+    "check": "bun run typecheck && bun run test && bun run check-dist && bun run check-starters && bun run check-remeasure",
     "typecheck": "bun --bun tsc -p tsconfig.json",
     "test": "bun test ./src/"
   },

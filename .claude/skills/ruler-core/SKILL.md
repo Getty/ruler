@@ -36,7 +36,7 @@ Source: the layout table in `docs/design.md`.
 ## Commands
 
 - Check: `bun install --frozen-lockfile && bun run check` (typecheck, `bun test`,
-  `check-dist`, `check-starters`; the last fetches the provider's templates from GitHub).
+  `check-dist`, `check-starters`, `check-remeasure`; `check-starters` fetches the provider's templates from GitHub, `check-remeasure` needs python3).
   Use Bun 1.4.5; set `HOME`, `BUN_INSTALL_CACHE_DIR`, `XDG_CACHE_HOME`, `TMPDIR` to a
   scratch dir, or Bun's transpiler cache lands in `~/.bun`.
 - Rebuild `dist/`: `bun run build`. Re-render the starters: `skilletor sync --scope project`,
