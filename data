@@ -1,0 +1,25 @@
+---
+class: standard
+completed: 2026-12-11T02:40:36Z
+created: 2026-12-10T06:36:32Z
+id: 28
+priority: medium
+started: 2026-12-11T02:33:17Z
+status: done
+tags:
+- fixtures
+- privacy
+- measurer
+title: 'ruler-remeasure: neutralize personal paths when recording fixtures'
+updated: 2026-12-11T02:40:41Z
+---
+
+Found in the k27 review: .claude/agents/ruler-measurer.md says new payloads go into t/fixtures/ "as recorded", and the ruler-remeasure skill does not say to replace the recording user home directory (-> /home/user), the encoded project-folder segment (-> -home-user-) or git name/email in recorded summaries (-> user / user@example.com). The next recording would bring them back. Add the step to the skill (owner ruler-measurer) and the agent file (owner main); t/fixtures/README.md already describes the k27 mapping.
+
+Done: Neutralize step in SKILL.md; agent file ruler-measurer.md still for main
+
+2026-12-11 02:36 Review (ruler-reviewer): GREEN. SKILL.md:93-103 Neutralize and .claude/agents/ruler-measurer.md:17-19 match t/fixtures/README.md (home dir -> /home/user, encoded segment -> -home-user-, git name/email -> user / user@example.com); agent cites step Neutralize, skill ruler-remeasure is in its skills list. No personal paths or names in the diff; skill and agent English, design German. Low findings: SKILL.md:99 'encoded project-folder segment (the path with / as -) -> -home-user-' reads as replacing the whole segment; the fixtures replace only the home part (-tmp-claude-1000--home-user-dev-ruler-...), and Claude Code's encoding also turns . and _ into -, so a grep for a name like first.last misses -home-first-last-; say 'the home part -home-<name>- of the encoded segment' and grep the encoded form too. Agent file line 19 overlong. Full check green on Linux (see k25). Ready for commit; not done.
+
+review green, committed as 69919d8
+
+2026-12-11 02:40 Committed as 69919d8
