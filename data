@@ -1,0 +1,30 @@
+---
+class: standard
+completed: 2026-12-11T05:24:23Z
+created: 2026-12-11T05:12:24Z
+id: 31
+priority: medium
+started: 2026-12-11T05:12:40Z
+status: done
+tags:
+- ci
+- check
+title: Run test_config_dir.py (k26) in bun run check and CI
+updated: 2026-12-11T05:24:28Z
+---
+
+Getty 2026-12-11: test_config_dir.py (k26) runs in bun run check and therefore in CI. Owner: ruler-worker (package.json, src/, .cicd, .github, docs); the script itself stays under ruler-measurer. Must fail loud when python3 is missing, never skip silently; note which platforms run it. Design and README in the same change.
+
+check-remeasure (src/check-remeasure.ts, test, package.json check, .cicd apt python3, ci.yml step, design). bun run check green on Linux; oven/bun:1.4.5 script run green; missing python -> rc 1. macOS/Windows not run locally, CI only.
+
+2026-12-11 05:20 ruler-reviewer: NOT READY (Windows CI predictably red). Ran on Linux x64 only: bun install --frozen-lockfile && bun run check, Bun 1.4.5, scratch HOME/caches: rc 0 (284 pass, 14 skip = SDK conformance maxInputBytes skips, 0 fail; check-dist, check-starters ok; check-remeasure 3 Python tests OK). .cicd/oven+bun+1.4.5+test.bun.sh in oven/bun:1.4.5 (read-only workspace, image has no python3, apt install worked): rc 0. PATH without Python: bun run check-remeasure rc 1 with FAIL line (loud, no skip). macOS/Windows not run. Blocking: ci.yml new step runs on windows-latest, but test_config_dir.py is POSIX-only: (1) test_log_falls_back_to_home passes only HOME to the child; ntpath.expanduser ignores HOME (needs USERPROFILE/HOMEPATH) and returns '~/.claude' literally, so log.py exits 1; (2) test_timeline_under_config_dir: os.path.join(cfg, 'projects', slug) with a drive-letter slug yields self.proj itself, so os.makedirs raises FileExistsError unless the tmp name has '_'. Fix is either the script (ruler-measurer) or a non-Windows guard on the CI step plus design (ruler-worker); main agent decides. Also: docs/design.md:83 claims the runner Python serves all three systems (unverified); :84 package.json scripts list and :85/:90 src/ and test rows omit check-remeasure(.test).ts. Core text owned by main (.claude/rules/ruler-rules.md check list, ruler-core skill) still lists check without check-remeasure. Files reviewed: .cicd/oven+bun+1.4.5+test.bun.sh, .github/workflows/ci.yml, docs/design.md, package.json, src/check-remeasure.ts, src/check-remeasure.test.ts. No personal paths in the diff.
+
+Review done, verdict in the note above (not ready); claim released for the next owner.
+
+Review fixes: ci.yml step has if runner.os != 'Windows' (script POSIX-only); design row says Ubuntu+macOS only with reason, scripts list and src/ rows list check-remeasure(.test).ts. bun run check green on Linux (284 pass, 0 fail, check-remeasure OK).
+
+2026-12-11 05:23 ruler-reviewer re-review: READY. Ran on Linux x64 only, Bun 1.4.5, scratch HOME/BUN_INSTALL_CACHE_DIR/XDG_CACHE_HOME/TMPDIR: bun install --frozen-lockfile && bun run check rc 0 (typecheck ok; bun test 284 pass, 14 skip, 0 fail; check-dist matches; check-starters 5x ok against agent-bun-runtime v0.3.4; check-remeasure 3 Python tests OK). PATH without Python: bun run check-remeasure rc 1 with FAIL line (loud). macOS and Windows not run; the oven/bun simpici script was not rerun (unchanged since first review). Findings 1-4 of the first review fixed: ci.yml:80 if runner.os != 'Windows'; design.md:83 Ubuntu+macOS with reason, :84 scripts list, :85/:90 src rows; ruler-rules.md:25 and ruler-core SKILL.md:39 name check-remeasure. Hook code, dist/, bootstrap/ untouched; no new process/network/write in hook paths. Non-blocking: (a) src/check-remeasure.ts:11-12 comment still justifies the python fallback with Windows runners, which no longer run it, and a local bun run check on Windows is now red; design.md:71 does not say so (worker). (b) design.md:71 and ruler-rules.md:25 are unwrapped long lines unlike their neighbours. (c) macos-latest runner python3 is unverified until CI runs. Files reviewed: .cicd/oven+bun+1.4.5+test.bun.sh, .claude/rules/ruler-rules.md, .claude/skills/ruler-core/SKILL.md, .github/workflows/ci.yml, docs/design.md, package.json, src/check-remeasure.ts, src/check-remeasure.test.ts.
+
+Re-review done: READY (note above). Claim released.
+
+2026-12-11 05:24 Committed as cc27d85 (local, not pushed). No Changes entry: dev-only check/CI change.
