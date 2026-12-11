@@ -1,0 +1,24 @@
+{"action":"move","agent":"Torsten Raudssus","detail":"done","task_id":28,"ts":"2026-12-11T02:40:36Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"done","task_id":28,"ts":"2026-12-11T02:40:41Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":30,"ts":"2026-12-11T04:19:11Z"}
+{"action":"move","agent":"main","detail":"in-progress","task_id":30,"ts":"2026-12-11T04:19:25Z"}
+{"action":"edit","agent":"main","detail":"in-progress","task_id":30,"ts":"2026-12-11T04:19:31Z"}
+{"action":"handoff","agent":"main","detail":"review","task_id":30,"ts":"2026-12-11T04:21:01Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"review","task_id":30,"ts":"2026-12-11T04:23:00Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"review","task_id":30,"ts":"2026-12-11T04:24:01Z"}
+{"action":"edit","agent":"ruler-reviewer","detail":"review","task_id":30,"ts":"2026-12-11T04:25:19Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"review","task_id":30,"ts":"2026-12-11T04:26:55Z"}
+{"action":"move","agent":"ruler-release-manager","detail":"done","task_id":30,"ts":"2026-12-11T04:27:12Z"}
+{"action":"edit","agent":"ruler-release-manager","detail":"done","task_id":30,"ts":"2026-12-11T04:27:18Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":31,"ts":"2026-12-11T05:12:24Z"}
+{"action":"move","agent":"ruler-worker","detail":"in-progress","task_id":31,"ts":"2026-12-11T05:12:40Z"}
+{"action":"handoff","agent":"ruler-worker","detail":"review","task_id":31,"ts":"2026-12-11T05:16:24Z"}
+{"action":"move","agent":"ruler-reviewer","detail":"review","task_id":31,"ts":"2026-12-11T05:16:52Z"}
+{"action":"edit","agent":"ruler-reviewer","detail":"review","task_id":31,"ts":"2026-12-11T05:20:42Z"}
+{"action":"handoff","agent":"ruler-reviewer","detail":"review","task_id":31,"ts":"2026-12-11T05:20:50Z"}
+{"action":"move","agent":"ruler-worker","detail":"in-progress","task_id":31,"ts":"2026-12-11T05:21:32Z"}
+{"action":"handoff","agent":"ruler-worker","detail":"review","task_id":31,"ts":"2026-12-11T05:21:59Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"review","task_id":31,"ts":"2026-12-11T05:23:29Z"}
+{"action":"handoff","agent":"ruler","detail":"review","task_id":31,"ts":"2026-12-11T05:23:43Z"}
+{"action":"move","agent":"Torsten Raudssus","detail":"done","task_id":31,"ts":"2026-12-11T05:24:23Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"done","task_id":31,"ts":"2026-12-11T05:24:28Z"}
