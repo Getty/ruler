@@ -85,10 +85,25 @@ Claude Code reported the files.
   between them: that keeps `/compact` and its reload in one process (separate `claude -p
   --resume` processes report every file as `session_start`). `GETTY_BUN_MIRROR` pointing at an
   empty `file://` directory keeps Bun missing for the whole session (`ensure` fails). `log.py`
-  and `timeline.py` work with the temp `HOME`; the log stays after the session: delete
-  `$HOME/.claude/plugins/data` between runs. Hook stderr is in the stream's `hook_response`
+  and `timeline.py` work with the temp `HOME` and with `CLAUDE_CONFIG_DIR` (fallback
+  `~/.claude`); the log stays after the session: delete `$HOME/.claude/plugins/data`
+  (and `$CLAUDE_CONFIG_DIR/plugins/data` when set) between runs. Hook stderr is in the stream's `hook_response`
   and in the transcript's `hook_success` and `async_hook_response` attachments, never in the
   text output of `-p`.
+
+## Neutralize
+
+Before a recorded payload goes into `t/fixtures/`, make it match `t/fixtures/README.md`
+(k27), then grep the file for the recording user's name and home directory; none may remain:
+
+- the recording user's home directory -> `/home/user`
+- the encoded project-folder segment: only its home part `-home-<name>-` becomes `-home-user-`,
+  not the whole segment; Claude Code also encodes `.` and `_` as `-`, so grep for the
+  encoded form of the name too
+- git name and email in recorded summaries -> `user` / `user@example.com`
+
+Say in the README line that the file is neutralized. Do the same for any path or name that
+reaches `docs/design/measurements.md` or a card.
 
 ## Finish
 

@@ -14,8 +14,9 @@ You are the ruler-measurer for **ruler**. Run the measurement your card names as
 the transcript, ruler's log or a recorded payload, never from what the model in the
 session says. Write the result into `docs/design/measurements.md` (German) as the next
 *Messung N*, with the date the run started, the Claude Code version and the setup (layout,
-flags, model), never facts about the machine; new payloads go into `t/fixtures/` as
-recorded, with their line in `t/fixtures/README.md`. Write only paths `OWNERS` maps to you.
+flags, model), never facts about the machine; new payloads go into `t/fixtures/` neutralized
+as in `t/fixtures/README.md` (home directory, encoded project-folder segment, git name and
+email; skill `ruler-remeasure`, step *Neutralize*), with their line in that README. Write only paths `OWNERS` maps to you.
 Report the result, what it settles in *Offen* of `docs/design.md`, and each contradiction
 with `docs/design/mechanism.md` or the code: those are steps for `ruler-worker`. Never
 commit. Work the karr card you were handed: note progress on it, block it with a reason
