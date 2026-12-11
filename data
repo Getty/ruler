@@ -1,0 +1,79 @@
+{"action":"create","agent":"Torsten Raudssus","detail":"todo","task_id":1,"ts":"2026-11-26T02:20:50Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"todo","task_id":2,"ts":"2026-11-26T02:21:01Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"todo","task_id":3,"ts":"2026-11-26T02:21:05Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"todo","task_id":4,"ts":"2026-11-26T02:21:09Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":20,"ts":"2026-12-07T04:01:25Z"}
+{"action":"move","agent":"ruler-worker","detail":"in-progress","task_id":20,"ts":"2026-12-07T04:01:32Z"}
+{"action":"edit","agent":"ruler-worker","detail":"in-progress","task_id":20,"ts":"2026-12-07T04:02:40Z"}
+{"action":"handoff","agent":"ruler-worker","detail":"review","task_id":20,"ts":"2026-12-07T04:04:36Z"}
+{"action":"edit","agent":"ruler-worker","detail":"review","task_id":20,"ts":"2026-12-07T04:07:02Z"}
+{"action":"edit","agent":"ruler-worker","detail":"review","task_id":20,"ts":"2026-12-07T04:09:15Z"}
+{"action":"move","agent":"ruler-worker","detail":"done","task_id":20,"ts":"2026-12-07T04:09:21Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":21,"ts":"2026-12-07T05:29:20Z"}
+{"action":"move","agent":"ruler-worker","detail":"in-progress","task_id":21,"ts":"2026-12-07T05:29:28Z"}
+{"action":"edit","agent":"ruler-worker","detail":"in-progress","task_id":21,"ts":"2026-12-07T05:30:43Z"}
+{"action":"handoff","agent":"ruler-worker","detail":"review","task_id":21,"ts":"2026-12-07T05:30:49Z"}
+{"action":"edit","agent":"ruler-worker","detail":"review","task_id":21,"ts":"2026-12-07T05:32:16Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":22,"ts":"2026-12-07T05:32:40Z"}
+{"action":"edit","agent":"ruler-worker","detail":"review","task_id":21,"ts":"2026-12-07T05:33:11Z"}
+{"action":"move","agent":"ruler-worker","detail":"done","task_id":21,"ts":"2026-12-07T05:33:18Z"}
+{"action":"move","agent":"ruler-worker","detail":"in-progress","task_id":22,"ts":"2026-12-07T05:43:14Z"}
+{"action":"edit","agent":"ruler-worker","detail":"in-progress","task_id":22,"ts":"2026-12-07T05:43:30Z"}
+{"action":"edit","agent":"ruler-worker","detail":"in-progress","task_id":22,"ts":"2026-12-07T05:43:53Z"}
+{"action":"handoff","agent":"ruler-worker","detail":"review","task_id":22,"ts":"2026-12-07T05:44:36Z"}
+{"action":"edit","agent":"ruler-worker","detail":"review","task_id":22,"ts":"2026-12-07T05:46:32Z"}
+{"action":"edit","agent":"ruler-worker","detail":"review","task_id":22,"ts":"2026-12-07T05:47:15Z"}
+{"action":"move","agent":"ruler-worker","detail":"done","task_id":22,"ts":"2026-12-07T05:47:21Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":23,"ts":"2026-12-08T19:48:56Z"}
+{"action":"move","agent":"ruler-worker","detail":"in-progress","task_id":23,"ts":"2026-12-08T19:49:11Z"}
+{"action":"handoff","agent":"ruler-worker","detail":"review","task_id":23,"ts":"2026-12-08T19:50:13Z"}
+{"action":"edit","agent":"ruler-worker","detail":"review","task_id":23,"ts":"2026-12-08T19:51:10Z"}
+{"action":"move","agent":"ruler-worker","detail":"done","task_id":23,"ts":"2026-12-08T19:51:15Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":24,"ts":"2026-12-10T03:33:18Z"}
+{"action":"move","agent":"ruler-worker","detail":"in-progress","task_id":24,"ts":"2026-12-10T03:33:58Z"}
+{"action":"edit","agent":"ruler-worker","detail":"in-progress","task_id":24,"ts":"2026-12-10T03:34:20Z"}
+{"action":"edit","agent":"ruler-worker","detail":"in-progress","task_id":24,"ts":"2026-12-10T03:36:10Z"}
+{"action":"handoff","agent":"ruler-worker","detail":"review","task_id":24,"ts":"2026-12-10T03:37:50Z"}
+{"action":"edit","agent":"ruler-worker","detail":"review","task_id":24,"ts":"2026-12-10T03:43:16Z"}
+{"action":"edit","agent":"ruler-worker","detail":"review","task_id":24,"ts":"2026-12-10T03:43:23Z"}
+{"action":"move","agent":"ruler-worker","detail":"in-progress","task_id":24,"ts":"2026-12-10T03:43:29Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":25,"ts":"2026-12-10T03:43:43Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":26,"ts":"2026-12-10T03:43:49Z"}
+{"action":"handoff","agent":"ruler-worker","detail":"review","task_id":24,"ts":"2026-12-10T03:45:11Z"}
+{"action":"edit","agent":"ruler-worker","detail":"review","task_id":24,"ts":"2026-12-10T03:46:42Z"}
+{"action":"move","agent":"ruler-worker","detail":"done","task_id":24,"ts":"2026-12-10T03:47:49Z"}
+{"action":"edit","agent":"ruler-worker","detail":"done","task_id":24,"ts":"2026-12-10T03:47:54Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"todo","task_id":16,"ts":"2026-12-10T03:48:23Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":27,"ts":"2026-12-10T06:30:44Z"}
+{"action":"move","agent":"ruler-measurer","detail":"in-progress","task_id":27,"ts":"2026-12-10T06:31:00Z"}
+{"action":"edit","agent":"ruler-measurer","detail":"in-progress","task_id":27,"ts":"2026-12-10T06:31:21Z"}
+{"action":"edit","agent":"ruler-measurer","detail":"in-progress","task_id":27,"ts":"2026-12-10T06:32:57Z"}
+{"action":"handoff","agent":"ruler-measurer","detail":"review","task_id":27,"ts":"2026-12-10T06:33:52Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"review","task_id":27,"ts":"2026-12-10T06:33:59Z"}
+{"action":"edit","agent":"ruler-reviewer","detail":"review","task_id":27,"ts":"2026-12-10T06:34:05Z"}
+{"action":"edit","agent":"ruler-reviewer","detail":"review","task_id":27,"ts":"2026-12-10T06:35:45Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":28,"ts":"2026-12-10T06:36:32Z"}
+{"action":"edit","agent":"ruler-reviewer","detail":"review","task_id":27,"ts":"2026-12-10T06:37:59Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"review","task_id":27,"ts":"2026-12-10T06:39:26Z"}
+{"action":"create","agent":"Torsten Raudssus","detail":"backlog","task_id":29,"ts":"2026-12-10T06:39:38Z"}
+{"action":"move","agent":"ruler-release-manager","detail":"done","task_id":27,"ts":"2026-12-10T06:40:58Z"}
+{"action":"edit","agent":"ruler-release-manager","detail":"done","task_id":27,"ts":"2026-12-10T06:41:04Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"backlog","task_id":29,"ts":"2026-12-10T06:41:13Z"}
+{"action":"move","agent":"ruler-release-manager","detail":"done","task_id":29,"ts":"2026-12-10T06:41:20Z"}
+{"action":"move","agent":"ruler-worker","detail":"in-progress","task_id":25,"ts":"2026-12-11T02:32:34Z"}
+{"action":"move","agent":"ruler-measurer","detail":"in-progress","task_id":26,"ts":"2026-12-11T02:32:49Z"}
+{"action":"edit","agent":"ruler-worker","detail":"in-progress","task_id":25,"ts":"2026-12-11T02:32:52Z"}
+{"action":"move","agent":"ruler-measurer","detail":"in-progress","task_id":28,"ts":"2026-12-11T02:33:17Z"}
+{"action":"handoff","agent":"ruler-worker","detail":"review","task_id":25,"ts":"2026-12-11T02:33:22Z"}
+{"action":"handoff","agent":"ruler-measurer","detail":"review","task_id":26,"ts":"2026-12-11T02:33:31Z"}
+{"action":"handoff","agent":"ruler-measurer","detail":"review","task_id":28,"ts":"2026-12-11T02:33:36Z"}
+{"action":"edit","agent":"ruler-reviewer","detail":"review","task_id":25,"ts":"2026-12-11T02:36:29Z"}
+{"action":"edit","agent":"ruler-reviewer","detail":"review","task_id":26,"ts":"2026-12-11T02:36:34Z"}
+{"action":"edit","agent":"ruler-reviewer","detail":"review","task_id":28,"ts":"2026-12-11T02:36:39Z"}
+{"action":"handoff","agent":"ruler-reviewer","detail":"review","task_id":25,"ts":"2026-12-11T02:38:54Z"}
+{"action":"handoff","agent":"ruler-reviewer","detail":"review","task_id":26,"ts":"2026-12-11T02:39:03Z"}
+{"action":"handoff","agent":"ruler-reviewer","detail":"review","task_id":28,"ts":"2026-12-11T02:39:11Z"}
+{"action":"move","agent":"Torsten Raudssus","detail":"done","task_id":25,"ts":"2026-12-11T02:40:15Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"done","task_id":25,"ts":"2026-12-11T02:40:20Z"}
+{"action":"move","agent":"Torsten Raudssus","detail":"done","task_id":26,"ts":"2026-12-11T02:40:25Z"}
+{"action":"edit","agent":"Torsten Raudssus","detail":"done","task_id":26,"ts":"2026-12-11T02:40:30Z"}
