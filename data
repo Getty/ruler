@@ -1,0 +1,24 @@
+---
+class: standard
+completed: 2026-12-11T02:40:25Z
+created: 2026-12-10T03:43:49Z
+id: 26
+priority: low
+started: 2026-12-11T02:32:49Z
+status: done
+tags:
+- measurement
+- skill
+title: 'ruler-remeasure: log.py and timeline.py miss the log under CLAUDE_CONFIG_DIR'
+updated: 2026-12-11T02:40:30Z
+---
+
+Found in the k24 smoke run: with an isolated CLAUDE_CONFIG_DIR, the skill scripts log.py and timeline.py look only under HOME/.claude and report "no ruler log" / "no transcript". Either honour CLAUDE_CONFIG_DIR or say in the skill to set HOME so that ~/.claude is the config dir. Owner: ruler-measurer.
+
+Done, tested with python3 -I scripts/test_config_dir.py (red without change, green with)
+
+2026-12-11 02:36 Review (ruler-reviewer): GREEN. log.py:12-13 and timeline.py:19-20 honour CLAUDE_CONFIG_DIR with ~/.claude fallback. python3 -I scripts/test_config_dir.py: 3 OK. Red check: same test against the HEAD log.py/timeline.py in a scratch copy fails 2 of 3 (log and timeline under CLAUDE_CONFIG_DIR), fallback passes, so the test catches the regression. Low findings: SKILL.md:89 still says delete $HOME/.claude/plugins/data between runs, under CLAUDE_CONFIG_DIR it is $CLAUDE_CONFIG_DIR/plugins/data; SKILL.md:88 overlong line; the test is run by hand only (not in bun run check or CI), the skill does not name it. Full check green on Linux (see k25). Ready for commit; not done.
+
+review green, committed as 19bf935
+
+2026-12-11 02:40 Committed as 19bf935
