@@ -1,6 +1,8 @@
 Revision history for ruler
 
 {{$NEXT}}
+
+0.11.2    2026-12-11 04:25:57Z
   - ruler uses agent-bun-runtime 0.3.4 and its getty-bun starters. From an
     https URL, the default GitHub mirror included, the starters follow only
     https redirects. getty-bun.sh names a missing `uname` under Git Bash.
