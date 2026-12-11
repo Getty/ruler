@@ -1,0 +1,25 @@
+---
+class: standard
+completed: 2026-12-11T02:40:15Z
+created: 2026-12-10T03:43:43Z
+id: 25
+priority: low
+started: 2026-12-11T02:32:34Z
+status: done
+tags:
+- docs
+title: mechanism.md cites the wrong skill for the PowerShell start cost
+updated: 2026-12-11T02:40:20Z
+---
+
+Found in the k24 review: docs/design/mechanism.md (Heißer Pfad, ~line 180) cites skill getty-bun for "~350–720 ms"; at agent-bun-runtime v0.3.3 those figures are in getty-bun-integration, references/paths-platforms.md. Owner: ruler-worker.
+
+2026-12-11 02:32 mechanism.md Heisser Pfad: Skill-Verweis auf getty-bun-integration, references/paths-platforms.md; Zahlen dort: 348-522 ms (Starter ueber Bun, CI) und ~720 ms (PowerShell-Start, Desktop), Text angepasst.
+
+mechanism.md Heisser Pfad corrected (skill getty-bun-integration, references/paths-platforms.md; figures 348-522 ms CI starter overhead, ~720 ms PowerShell start). bun run check green on Linux: 283 pass, 14 skip, 0 fail; check-dist and check-starters ok.
+
+2026-12-11 02:36 Review (ruler-reviewer): GREEN. Checked docs/design/mechanism.md:180-183 against getty-bun-integration references/paths-platforms.md:49 (installed copy, source ref v0.3.3): 348-522 ms starter over Bun alone (CI, medians 5.1/7) and ~720 ms PowerShell start on a desktop match; skill getty-bun carries no such figures; no other stale citation in docs/. Nit, optional: 'kostet in CI 348-522 ms ueber Bun allein' reads better as 'zusaetzlich zu Bun allein'. Check: bun install --frozen-lockfile && bun run check on Linux x64, Bun 1.4.5, scratch HOME/caches: exit 0, 283 pass, 14 skip (Windows-only CRLF and over-bound scenarios), 0 fail; check-dist and check-starters ok. Windows not run. Ready for commit; not done.
+
+review green, committed as 14fdc07
+
+2026-12-11 02:40 Committed as 14fdc07
